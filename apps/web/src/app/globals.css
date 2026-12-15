@@ -1,0 +1,536 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   FIREBLAZE CINEMATIC — DESIGN SYSTEM
+   Scroll-controlled environment: Porcelain → Peach → Molten → Ember → Obsidian
+   ========================================================================== */
+
+@theme {
+  /* Brand palette — exact graduated orange family */
+  --color-fire: #ff852b; /* Fireblaze Orange */
+  --color-molten: #ff591f; /* Molten Orange */
+  --color-ember: #d92e19; /* Ember Red */
+  --color-peach: #ffd5bc; /* Warm Peach */
+  --color-porcelain: #fff5ee; /* Porcelain */
+  --color-obsidian: #100c0b; /* Obsidian */
+  --color-ash: #1c1614;
+  --color-char: #2a221f;
+
+  /* Type */
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", Menlo,
+    monospace;
+
+  /* Radii — restrained, precision geometry */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-xl: 30px;
+
+  /* Motion */
+  --ease-cine: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-glide: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* --------------------------------------------------------------------------
+   Tokens driven at runtime by scroll (cinematic environment)
+   -------------------------------------------------------------------------- */
+:root {
+  --env-ink: #100c0b;
+  --env-line: rgba(16, 12, 11, 0.14);
+  --env-surface: rgba(255, 255, 255, 0.5);
+  --env-glass-border: rgba(255, 255, 255, 0.55);
+  --env-glass-hi: rgba(255, 255, 255, 0.75);
+  --env-text: #100c0b;
+  --env-text-soft: rgba(16, 12, 11, 0.62);
+  --env-accent: #d92e19;
+  --nav-ink: #100c0b;
+  color-scheme: light;
+}
+
+/* Environment phase 4 inverts the system for the obsidian finale.
+   Set on the root element so the tokens cascade to every surface on the page. */
+:root[data-phase="4"] {
+  --env-ink: #fff5ee;
+  --env-line: rgba(255, 245, 238, 0.16);
+  --env-surface: rgba(28, 22, 20, 0.55);
+  --env-glass-border: rgba(255, 245, 238, 0.14);
+  --env-glass-hi: rgba(255, 213, 188, 0.18);
+  --env-text: #fff5ee;
+  --env-text-soft: rgba(255, 245, 238, 0.6);
+  --env-accent: #ff852b;
+  --nav-ink: #fff5ee;
+  color-scheme: dark;
+}
+
+/* --------------------------------------------------------------------------
+   Base
+   -------------------------------------------------------------------------- */
+* {
+  border-color: var(--env-line);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: auto; /* Lenis owns scrolling */
+}
+
+body {
+  background: var(--env-ink);
+  color: var(--env-text);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv02", "cv03", "cv04", "ss01";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+::selection {
+  background: #ff591f;
+  color: #fff5ee;
+}
+
+/* Lenis */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+/* Focus */
+:focus-visible {
+  outline: 2px solid var(--color-fire);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* Scrollbar (desktop) */
+@media (pointer: fine) {
+  ::-webkit-scrollbar {
+    width: 9px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: color-mix(in oklab, var(--color-molten) 55%, transparent);
+    border-radius: 99px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-molten);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Cinematic environment backdrop
+   -------------------------------------------------------------------------- */
+.env-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  transition: background 1200ms var(--ease-cine);
+  background: radial-gradient(
+      120% 90% at 50% 8%,
+      #fff5ee 0%,
+      #ffd5bc 34%,
+      #ff852b 72%,
+      #d92e19 100%
+    );
+}
+
+.env-stage[data-phase="0"] {
+  background: radial-gradient(
+      130% 100% at 50% 4%,
+      #fffdfb 0%,
+      #fff5ee 30%,
+      #ffd5bc 66%,
+      #ff852b 108%
+    );
+}
+.env-stage[data-phase="1"] {
+  background: radial-gradient(
+      130% 100% at 50% 10%,
+      #fff5ee 0%,
+      #ffd5bc 40%,
+      #ff9d4d 78%,
+      #ff591f 108%
+    );
+}
+.env-stage[data-phase="2"] {
+  background: radial-gradient(
+      140% 110% at 50% 20%,
+      #ffd5bc 0%,
+      #ff9d4d 34%,
+      #ff591f 70%,
+      #d92e19 104%
+    );
+}
+.env-stage[data-phase="3"] {
+  background: radial-gradient(
+      140% 115% at 50% 26%,
+      #ff852b 0%,
+      #ff591f 36%,
+      #d92e19 74%,
+      #6d1a10 108%
+    );
+}
+.env-stage[data-phase="4"] {
+  background: radial-gradient(
+      150% 125% at 50% 34%,
+      #d92e19 0%,
+      #7a1d12 30%,
+      #2a1410 62%,
+      #100c0b 92%
+    );
+}
+
+/* Soft environmental light bloom */
+.env-bloom {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+  opacity: 0.5;
+  background:
+    radial-gradient(60% 40% at 18% 12%, rgba(255, 255, 255, 0.5), transparent 60%),
+    radial-gradient(50% 40% at 86% 78%, rgba(16, 12, 11, 0.42), transparent 66%);
+  transition: opacity 1200ms var(--ease-cine);
+}
+:root[data-phase="4"] .env-bloom {
+  opacity: 0.28;
+}
+
+/* Fine film grain — keeps large gradients from banding and adds texture */
+.film-grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.42'/%3E%3C/svg%3E");
+}
+
+.grain-fixed {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.42;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.4'/%3E%3C/svg%3E");
+}
+
+/* --------------------------------------------------------------------------
+   Surfaces
+   -------------------------------------------------------------------------- */
+.glass {
+  background: linear-gradient(
+    150deg,
+    color-mix(in oklab, var(--env-glass-hi) 92%, transparent) 0%,
+    color-mix(in oklab, var(--env-surface) 78%, transparent) 48%,
+    color-mix(in oklab, var(--env-surface) 62%, transparent) 100%
+  );
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid var(--env-glass-border);
+  box-shadow:
+    inset 0 1px 0 0 color-mix(in oklab, var(--env-glass-hi) 55%, transparent),
+    inset 0 -1px 0 0 color-mix(in oklab, var(--env-ink) 6%, transparent),
+    0 24px 60px -28px rgba(16, 12, 11, 0.32);
+}
+
+.glass-soft {
+  background: color-mix(in oklab, var(--env-surface) 62%, transparent);
+  backdrop-filter: blur(14px) saturate(130%);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+  border: 1px solid var(--env-glass-border);
+}
+
+.hairline {
+  border: 1px solid var(--env-line);
+}
+
+/* Precision light sweep across a surface */
+.sheen {
+  position: relative;
+  overflow: hidden;
+}
+.sheen::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(
+    100deg,
+    transparent,
+    rgba(255, 255, 255, 0.42),
+    transparent
+  );
+  transition: left 900ms var(--ease-cine);
+}
+.sheen:hover::before {
+  left: 140%;
+}
+
+/* --------------------------------------------------------------------------
+   Typography
+   -------------------------------------------------------------------------- */
+.label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--env-text-soft);
+}
+
+.display {
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+
+.editorial {
+  letter-spacing: -0.02em;
+  line-height: 1.06;
+  font-weight: 500;
+}
+
+.balance {
+  text-wrap: balance;
+}
+
+.pretty {
+  text-wrap: pretty;
+}
+
+/* Numeric alignment for counters + tables */
+.tnum {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* --------------------------------------------------------------------------
+   Reveal primitives (driven by IntersectionObserver / GSAP)
+   -------------------------------------------------------------------------- */
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 900ms var(--ease-cine),
+    transform 1000ms var(--ease-cine);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+[data-reveal].is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* Larger editorial mask reveal */
+[data-reveal="mask"] {
+  transform: translateY(64px);
+  clip-path: inset(0 0 100% 0);
+  transition:
+    opacity 1000ms var(--ease-cine),
+    transform 1100ms var(--ease-cine),
+    clip-path 1100ms var(--ease-cine);
+}
+[data-reveal="mask"].is-in {
+  transform: none;
+  clip-path: inset(0 0 -10% 0);
+}
+
+/* --------------------------------------------------------------------------
+   Motion
+   -------------------------------------------------------------------------- */
+@keyframes fb-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes fb-pulse-ring {
+  0% {
+    transform: scale(0.86);
+    opacity: 0.65;
+  }
+  70% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+@keyframes fb-shimmer {
+  from {
+    background-position: -180% 0;
+  }
+  to {
+    background-position: 180% 0;
+  }
+}
+
+@keyframes fb-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.marquee-track {
+  animation: fb-marquee 42s linear infinite;
+}
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--env-surface) 45%, transparent) 25%,
+    color-mix(in oklab, var(--env-glass-hi) 60%, transparent) 50%,
+    color-mix(in oklab, var(--env-surface) 45%, transparent) 75%
+  );
+  background-size: 200% 100%;
+  animation: fb-shimmer 1.6s linear infinite;
+}
+
+/* --------------------------------------------------------------------------
+   Accessibility — reduced motion
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
+}
+
+/* Utility: hide scrollbar for horizontal rails */
+.no-bar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-bar::-webkit-scrollbar {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   Intro gating — the class is set before paint by an inline script in the root
+   layout, only when the sequence will actually play. It freezes the document
+   so nothing can scroll behind the loader.
+   -------------------------------------------------------------------------- */
+html.fb-intro,
+html.fb-intro body {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+
+/* --------------------------------------------------------------------------
+   Site layers — environment (0) · globe (1) · content (10) · nav (50)
+   -------------------------------------------------------------------------- */
+#site-content {
+  position: relative;
+  z-index: 10;
+}
+
+/* --------------------------------------------------------------------------
+   Gradient text — Fireblaze orange family, used for one emphasis per headline
+   -------------------------------------------------------------------------- */
+.fire-text {
+  background: linear-gradient(96deg, #ff852b 0%, #ff591f 42%, #d92e19 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* --------------------------------------------------------------------------
+   Retain a moving rail's edges with a soft fade
+   -------------------------------------------------------------------------- */
+.fade-x {
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 8%,
+    #000 92%,
+    transparent
+  );
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+
+/* --------------------------------------------------------------------------
+   Skip link
+   -------------------------------------------------------------------------- */
+.skip-link {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 200;
+  transform: translateY(-160%);
+  transition: transform 240ms var(--ease-cine);
+}
+.skip-link:focus {
+  transform: none;
+}
+
+/* --------------------------------------------------------------------------
+   Hero entrance — held back until the loading sequence releases the document,
+   so the headline arrives as the portal opens rather than behind the loader.
+   On a repeat visit (no intro) the rule simply never applies.
+   -------------------------------------------------------------------------- */
+[data-enter] {
+  opacity: 0;
+  transform: translateY(26px);
+  transition:
+    opacity 1000ms var(--ease-cine),
+    transform 1100ms var(--ease-cine);
+  transition-delay: var(--enter-delay, 0ms);
+}
+html:not(.fb-intro) [data-enter] {
+  opacity: 1;
+  transform: none;
+}
+
+/* --------------------------------------------------------------------------
+   Long-form editorial copy (inner pages)
+   -------------------------------------------------------------------------- */
+.prose-fire {
+  color: var(--env-text-soft);
+  font-size: 15px;
+  line-height: 1.75;
+  letter-spacing: -0.01em;
+}
+.prose-fire p + p {
+  margin-top: 1.1em;
+}
+.prose-fire strong {
+  color: var(--env-text);
+  font-weight: 500;
+}

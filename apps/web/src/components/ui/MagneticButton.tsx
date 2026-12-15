@@ -1,0 +1,132 @@
+"use client";
+
+import Link from "next/link";
+import { useRef, type ReactNode } from "react";
+import { cn } from "@/lib/utils";
+
+type Variant = "primary" | "outline" | "ghost" | "fire";
+type Size = "sm" | "md" | "lg";
+
+const VARIANTS: Record<Variant, string> = {
+  primary:
+    "bg-obsidian text-porcelain border border-obsidian hover:bg-[#1c1614] shadow-[0_18px_40px_-22px_rgba(16,12,11,0.7)]",
+  fire: "bg-molten text-white border border-[rgba(255,255,255,0.22)] hover:bg-fire shadow-[0_18px_44px_-20px_rgba(217,46,25,0.75)]",
+  outline:
+    "border border-[var(--env-line)] text-[var(--env-text)] hover:border-[var(--env-text)] bg-transparent",
+  ghost:
+    "border border-transparent text-[var(--env-text)] hover:bg-[color-mix(in_oklab,var(--env-text)_8%,transparent)]",
+};
+
+const SIZES: Record<Size, string> = {
+  sm: "h-9 px-4 text-[12px] gap-1.5",
+  md: "h-11 px-5 text-[13px] gap-2",
+  lg: "h-[52px] px-7 text-[14px] gap-2.5",
+};
+
+type Props = {
+  children: ReactNode;
+  href?: string;
+  onClick?: () => void;
+  variant?: Variant;
+  size?: Size;
+  className?: string;
+  external?: boolean;
+  magnetic?: boolean;
+  ariaLabel?: string;
+  type?: "button" | "submit";
+  disabled?: boolean;
+};
+
+/**
+ * Small, elegant button with a subtle magnetic pull on desktop pointer devices.
+ * The transform is applied to the element itself so the hit area stays exact.
+ */
+export function MagneticButton({
+  children,
+  href,
+  onClick,
+  variant = "primary",
+  size = "md",
+  className,
+  external,
+  magnetic = true,
+  ariaLabel,
+  type = "button",
+  disabled,
+}: Props) {
+  const ref = useRef<HTMLElement | null>(null);
+
+  const onMove = (e: React.PointerEvent) => {
+    if (!magnetic) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (window.matchMedia("(pointer: coarse)").matches) return;
+    const el = ref.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const mx = e.clientX - (r.left + r.width / 2);
+    const my = e.clientY - (r.top + r.height / 2);
+    el.style.transform = `translate3d(${(mx * 0.14).toFixed(2)}px, ${(my * 0.2).toFixed(2)}px, 0)`;
+  };
+
+  const onLeave = () => {
+    const el = ref.current;
+    if (el) el.style.transform = "translate3d(0,0,0)";
+  };
+
+  const classes = cn(
+    "group relative inline-flex select-none items-center justify-center whitespace-nowrap rounded-full font-medium tracking-[-0.01em]",
+    "transition-[background-color,border-color,transform,box-shadow,color] duration-300 [transition-timing-function:var(--ease-cine)]",
+    "will-change-transform",
+    VARIANTS[variant],
+    SIZES[size],
+    disabled && "pointer-events-none opacity-50",
+    className,
+  );
+
+  if (href) {
+    const isExternal = external ?? /^https?:|^mailto:|^tel:/.test(href);
+    if (isExternal) {
+      return (
+        <a
+          ref={ref as React.Ref<HTMLAnchorElement>}
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={classes}
+          aria-label={ariaLabel}
+          onPointerMove={onMove}
+          onPointerLeave={onLeave}
+        >
+          {children}
+        </a>
+      );
+    }
+    return (
+      <Link
+        ref={ref as React.Ref<HTMLAnchorElement>}
+        href={href}
+        className={classes}
+        aria-label={ariaLabel}
+        onPointerMove={onMove}
+        onPointerLeave={onLeave}
+      >
+        {children}
+      </Link>
+    );
+  }
+
+  return (
+    <button
+      ref={ref as React.Ref<HTMLButtonElement>}
+      type={type}
+      onClick={onClick}
+      className={classes}
+      aria-label={ariaLabel}
+      disabled={disabled}
+      onPointerMove={onMove}
+      onPointerLeave={onLeave}
+    >
+      {children}
+    </button>
+  );
+}

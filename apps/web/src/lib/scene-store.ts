@@ -1,0 +1,93 @@
+/**
+ * Scene store.
+ *
+ * Two layers on purpose:
+ *
+ *  • Mutable objects (`scroll`, `pointer`) are read inside useFrame and
+ *    scroll handlers. They never trigger React renders, so updating them 60x a
+ *    second is free.
+ *
+ *  • The reactive store carries only values that change rarely (active section,
+ *    environment phase, device quality). Those are safe to subscribe to.
+ */
+
+export type Quality = "high" | "low";
+
+/* ------------------------------------------------ mutable, per-frame values */
+export const scroll = {
+  /** 0..1 progress through the whole document. */
+  progress: 0,
+  /** Smoothed scroll velocity, normalized around -1..1. */
+  velocity: 0,
+  /** Raw pixel scroll offset. */
+  y: 0,
+};
+
+export const pointer = {
+  /** -1..1 normalized pointer position. */
+  x: 0,
+  y: 0,
+  /** Whether the pointer is over the canvas region at all. */
+  active: false,
+};
+
+/* --------------------------------------------------- reactive, low-frequency */
+export type ReactiveState = {
+  /** Active section index (0-based, in DOM order). */
+  section: number;
+  /** Number of tracked sections. */
+  total: number;
+  /** Cinematic environment phase, 0..4. */
+  phase: number;
+  /** True when the user prefers reduced motion. */
+  reduced: boolean;
+  /** Device capability tier — drives texture resolution + shader cost. */
+  quality: Quality;
+  /** True once the intro sequence has finished or been skipped. */
+  ignited: boolean;
+};
+
+let state: ReactiveState = {
+  section: 0,
+  total: 1,
+  phase: 0,
+  reduced: false,
+  quality: "high",
+  ignited: false,
+};
+
+const listeners = new Set<() => void>();
+
+export const sceneStore = {
+  get: () => state,
+  subscribe(l: () => void) {
+    listeners.add(l);
+    return () => {
+      listeners.delete(l);
+    };
+  },
+  set(patch: Partial<ReactiveState>) {
+    let changed = false;
+    for (const k of Object.keys(patch) as (keyof ReactiveState)[]) {
+      if (state[k] !== patch[k]) {
+        changed = true;
+        break;
+      }
+    }
+    if (!changed) return;
+    state = { ...state, ...patch };
+    listeners.forEach((l) => l());
+  },
+  /** Server snapshot for useSyncExternalStore. */
+  server: () => state,
+};
+
+export function detectQuality(): Quality {
+  if (typeof window === "undefined") return "high";
+  const coarse = window.matchMedia("(pointer: coarse)").matches;
+  const small = window.innerWidth < 768;
+  const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
+  const cores = navigator.hardwareConcurrency ?? 8;
+  if (small || coarse || mem <= 2 || cores <= 4) return "low";
+  return "high";
+}
