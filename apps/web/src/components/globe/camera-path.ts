@@ -1,37 +1,43 @@
 /**
  * Scroll-driven camera choreography.
  *
- * One station per landing-page section. The globe never unmounts: the camera
+ * One station per landing-page section. The Earth never unmounts: the camera
  * simply travels between these stations as the document scrolls, so the planet
  * is continuously present rather than fading in and out.
  *
- * `theta` orbits around the polar axis, `phi` is the polar angle from the top
- * (PI/2 is the equator), `r` is the distance from the globe centre.
+ *   r     — distance from the Earth's centre (larger = smaller planet)
+ *   theta — orbit angle around the polar axis
+ *   phi   — polar angle from the top (PI/2 is the equator)
+ *   fov   — lens field of view
+ *   pan   — where the planet sits in the frame, in world units of the camera's
+ *           own right/up axes. Positive x pushes the Earth right, positive y
+ *           pushes it up. This is how the layout keeps the planet out of the
+ *           text: it is aimed, never merely dimmed.
  */
 export type Station = {
   r: number;
   theta: number;
   phi: number;
-  /** Vertical aim point — nudges the globe up or down inside the frame. */
-  lookY: number;
   fov: number;
+  panX: number;
+  panY: number;
 };
 
 export const STATIONS: Station[] = [
-  { r: 3.15, theta: -0.65, phi: 1.42, lookY: 0.12, fov: 38 }, // 01 Hero
-  { r: 2.95, theta: -0.35, phi: 1.32, lookY: 0.05, fov: 38 }, // 02 Trust
-  { r: 3.35, theta: 0.05, phi: 1.22, lookY: 0.0, fov: 40 }, // 03 Ecosystem
-  { r: 3.0, theta: 0.55, phi: 1.45, lookY: 0.0, fov: 38 }, // 04 Programs
-  { r: 2.6, theta: 0.95, phi: 1.12, lookY: -0.05, fov: 42 }, // 05 Journey
-  { r: 3.2, theta: 1.35, phi: 1.4, lookY: 0.0, fov: 38 }, // 06 Fireblaze Learn
-  { r: 2.8, theta: 1.8, phi: 1.25, lookY: 0.05, fov: 38 }, // 07 Placements
-  { r: 3.1, theta: 2.2, phi: 1.48, lookY: 0.0, fov: 40 }, // 08 CampusX
-  { r: 3.35, theta: 2.6, phi: 1.3, lookY: 0.0, fov: 38 }, // 09 Events
-  { r: 2.9, theta: 3.0, phi: 1.5, lookY: 0.0, fov: 38 }, // 10 Partners
-  { r: 3.05, theta: 3.4, phi: 1.18, lookY: 0.05, fov: 40 }, // 11 Self-Paced
-  { r: 2.75, theta: 3.85, phi: 1.36, lookY: 0.0, fov: 38 }, // 12 Stories
-  { r: 3.15, theta: 4.25, phi: 1.46, lookY: 0.0, fov: 38 }, // 13 FAQ
-  { r: 2.45, theta: 4.65, phi: 1.55, lookY: 0.0, fov: 44 }, // 14 Final CTA
+  { r: 4.0, theta: -0.62, phi: 1.44, fov: 34, panX: 0.62, panY: -0.72 }, // 01 Hero
+  { r: 5.2, theta: -0.3, phi: 1.36, fov: 34, panX: 0.74, panY: -0.5 }, // 02 Trust stats
+  { r: 5.0, theta: 0.12, phi: 1.28, fov: 34, panX: 0.92, panY: 0.06 }, // 03 Ecosystem
+  { r: 5.2, theta: 0.62, phi: 1.42, fov: 34, panX: -0.96, panY: -0.18 }, // 04 Programs
+  { r: 5.6, theta: 1.05, phi: 1.16, fov: 35, panX: -1.12, panY: 0.08 }, // 05 Journey
+  { r: 4.8, theta: 1.44, phi: 1.4, fov: 34, panX: 0.94, panY: -0.48 }, // 06 Fireblaze Learn
+  { r: 5.4, theta: 1.88, phi: 1.24, fov: 34, panX: -1.02, panY: 0.16 }, // 07 Placements
+  { r: 5.2, theta: 2.28, phi: 1.46, fov: 34, panX: 0.86, panY: -0.14 }, // 08 CampusX
+  { r: 5.0, theta: 2.66, phi: 1.3, fov: 34, panX: -0.88, panY: -0.52 }, // 09 Events
+  { r: 5.6, theta: 3.04, phi: 1.48, fov: 34, panX: 0.9, panY: 0.06 }, // 10 Partners
+  { r: 5.0, theta: 3.44, phi: 1.2, fov: 35, panX: -0.92, panY: -0.34 }, // 11 Self-Paced
+  { r: 5.2, theta: 3.88, phi: 1.38, fov: 34, panX: 1.16, panY: -0.1 }, // 12 Stories
+  { r: 4.4, theta: 4.28, phi: 1.46, fov: 34, panX: -1.06, panY: -0.44 }, // 13 FAQ
+  { r: 4.6, theta: 4.66, phi: 1.56, fov: 36, panX: 0.0, panY: -1.0 }, // 14 Final CTA / sunrise
 ];
 
 /** Smoothstep in the 0..1 domain, used for station-to-station easing. */

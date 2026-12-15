@@ -4,7 +4,7 @@ import { BRAND } from "@/lib/brand";
 import { APP } from "@/lib/content";
 import { MagneticButton } from "@/components/ui/MagneticButton";
 import { SmartImage } from "@/components/ui/SmartImage";
-import { GlassCard } from "@/components/ui/GlassCard";
+import { PhoneShowcase } from "@/components/learn/PhoneShowcase";
 import { SectionHead, SectionShell } from "./SectionShell";
 
 /**
@@ -77,25 +77,32 @@ export function LearnApp() {
         </div>
       </div>
 
-      {/* Feature grid */}
-      <div className="mt-6 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-        {APP.features.map((f, i) => (
-          <div
-            key={f.title}
-            className="h-full"
-            data-reveal
-            style={{ "--reveal-delay": `${(i % 3) * 80}ms` } as CSSProperties}
-          >
-            <GlassCard depth className="flex h-full flex-col p-6">
-              <h3 className="editorial text-[17px] text-[var(--env-text)]">
-                {f.title}
-              </h3>
-              <p className="pretty mt-3 flex-1 text-[13px] leading-relaxed text-[var(--env-text-soft)]">
-                {f.body}
-              </p>
-            </GlassCard>
-          </div>
-        ))}
+      {/* 3D product showcase + feature ledger */}
+      <div className="mt-16 grid items-center gap-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+        <PhoneShowcase />
+
+        <div className="divide-y divide-[var(--env-line)] border-y border-[var(--env-line)]">
+          {APP.features.map((f, i) => (
+            <div
+              key={f.title}
+              className="grid grid-cols-[auto_1fr] gap-x-5 py-5"
+              data-reveal
+              style={{ "--reveal-delay": `${i * 60}ms` } as CSSProperties}
+            >
+              <span className="tnum pt-1 font-mono text-[10px] tracking-[0.2em] text-[var(--env-text-soft)]">
+                {`0${i + 1}`}
+              </span>
+              <div>
+                <h3 className="editorial text-[17px] text-[var(--env-text)]">
+                  {f.title}
+                </h3>
+                <p className="pretty mt-2 max-w-[52ch] text-[13px] leading-relaxed text-[var(--env-text-soft)]">
+                  {f.body}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* League ladder */}

@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useRef, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { LOGO_BOX, segmentOffsets } from "@/lib/brand";
+import { loadGlobeTextures, peekGlobeTextures } from "@/lib/globe-textures";
 
 /**
  * Animation channels shared between the GSAP timeline in <IntroLoader /> and
@@ -45,6 +46,83 @@ function scatterFor(i: number) {
     ry: ax * 2.2,
     rz: az * 1.8,
   };
+}
+
+/**
+ * Stage 5 · the sunlit Earth reveal.
+ *
+ * As the camera pushes through the negative space of the assembled mark, a
+ * photographed Earth — the same public-domain maps the site's globe uses —
+ * drifts into frame behind it, warm-lit from the same key light as the logo.
+ * It is never recoloured: blue oceans, white cloud tops, blue atmospheric
+ * edge. Tied to the portal channel so the crossover into the daylight site is
+ * continuous rather than a cut.
+ */
+function RevealEarth({ anim }: { anim: RefObject<LoaderAnim> }) {
+  const [color, setColor] = useState<THREE.Texture | null>(
+    peekGlobeTextures()?.color ?? null,
+  );
+  const earth = useRef<THREE.Mesh>(null);
+  const atmo = useRef<THREE.Mesh>(null);
+
+  useEffect(() => {
+    let alive = true;
+    loadGlobeTextures()
+      .then((t) => {
+        if (alive) setColor(t.color);
+      })
+      .catch(() => {
+        /* the fallback blue planet still reads as Earth */
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useFrame((_, delta) => {
+    const a = anim.current;
+    if (!a) return;
+    const reveal = clamp01((a.portal - 0.12) / 0.5);
+
+    if (earth.current) {
+      earth.current.visible = reveal > 0.01;
+      earth.current.rotation.y += delta * 0.045;
+      (earth.current.material as THREE.MeshStandardMaterial).opacity = reveal;
+    }
+    if (atmo.current) {
+      atmo.current.visible = reveal > 0.01;
+      atmo.current.rotation.y += delta * 0.045;
+      (atmo.current.material as THREE.MeshBasicMaterial).opacity = reveal * 0.55;
+    }
+  });
+
+  return (
+    <group position={[1.7, -1.5, -16]}>
+      <mesh ref={earth} rotation={[0.16, 2.4, 0.1]}>
+        <sphereGeometry args={[5, 64, 64]} />
+        <meshStandardMaterial
+          map={color ?? undefined}
+          color={color ? "#ffffff" : "#2c7fd0"}
+          roughness={0.86}
+          metalness={0.05}
+          transparent
+          opacity={0}
+        />
+      </mesh>
+      {/* atmospheric limb — a soft blue halo at the daylight edge */}
+      <mesh ref={atmo} scale={1.045}>
+        <sphereGeometry args={[5, 48, 48]} />
+        <meshBasicMaterial
+          color="#5ba7ff"
+          transparent
+          opacity={0}
+          side={THREE.BackSide}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
+      </mesh>
+    </group>
+  );
 }
 
 export default function FragmentLogo({ anim }: { anim: RefObject<LoaderAnim> }) {
@@ -167,11 +245,18 @@ export default function FragmentLogo({ anim }: { anim: RefObject<LoaderAnim> }) 
     g.position.z = portal * 3.4;
     g.rotation.z = portal * 0.06;
 
-    // warm up as we pass through
+    // warm up as we pass through, then dissolve the mark so the Earth behind
+    // it is revealed through the negative space rather than blocked
+    const dissolve = 1 - clamp01((portal - 0.4) / 0.6);
     mats.current.forEach((mat) => {
       if (!mat) return;
       mat.emissiveIntensity += portal * 1.6;
+      mat.opacity *= dissolve;
     });
+    if (sweep.current) {
+      const m = sweep.current.material as THREE.MeshBasicMaterial;
+      m.opacity *= dissolve;
+    }
 
     // camera push — tighten FOV and move forward
     const cam = camera as THREE.PerspectiveCamera;
@@ -191,6 +276,9 @@ export default function FragmentLogo({ anim }: { anim: RefObject<LoaderAnim> }) 
       <directionalLight position={[4, 5, 6]} intensity={1.5} color="#fff5ee" />
       <directionalLight position={[-5, -2, -4]} intensity={0.7} color="#ff591f" />
       <pointLight ref={coreLight} position={[0, 0, 0.6]} color="#ff852b" intensity={0} distance={14} />
+
+      {/* Stage 5 — the sunlit Earth revealed through the mark's negative space */}
+      <RevealEarth anim={anim} />
 
       {/* Stage 1 — the ignition point */}
       <mesh ref={ignition} scale={0.0001}>

@@ -1,57 +1,30 @@
-import type { CSSProperties } from "react";
-import { SmartImage } from "@/components/ui/SmartImage";
-import type { AssetKey } from "@/lib/assets";
+import { MemoryWall } from "@/components/gallery/MemoryWall";
 import { SectionHead, SectionShell } from "./SectionShell";
 
-const STORY_SLOTS: AssetKey[] = [
-  "testimonialA",
-  "testimonialB",
-  "testimonialC",
-  "testimonialD",
-  "testimonialE",
-];
-
 /**
- * 12 — Student stories.
+ * 12 — Real photography.
  *
- * Deliberately not fabricated. No consented testimonials exist in the source
- * material, so the strip presents the portrait slots honestly and states the
- * consent rule, rather than inventing names, quotes or outcomes.
+ * A floating memory wall of genuine Fireblaze photographs — classroom
+ * batches, events, workshops, campus sessions. Nothing is fabricated: every
+ * frame resolves through <SmartImage />, so a slot with no supplied file shows
+ * an honest placeholder naming the exact asset required, and each tile expands
+ * into a full-screen gallery.
  */
 export function Stories() {
   return (
     <SectionShell id="stories" index={12} phase={4}>
       <SectionHead
         index={12}
-        eyebrow="Student stories"
+        eyebrow="Inside Fireblaze"
         title={
           <>
-            Proof, <span className="fire-text">in their own words.</span>
+            The people, <span className="fire-text">in real frames.</span>
           </>
         }
-        lede="Alumni stories are being collected for this redesign. Every portrait and quote is published only with written consent and a verifiable outcome, so this strip fills as the real ones arrive."
+        lede="Classrooms, demo days, workshops and campus sessions from across our Nagpur centres. Every photograph here is a real Fireblaze frame — published only with consent."
       />
 
-      <div className="no-bar mt-12 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-2">
-        {STORY_SLOTS.map((key, i) => (
-          <figure
-            key={key}
-            className="w-[240px] shrink-0 snap-start sm:w-[268px]"
-            data-reveal
-            style={{ "--reveal-delay": `${i * 70}ms` } as CSSProperties}
-          >
-            <SmartImage
-              assetKey={key}
-              className="rounded-[var(--radius-lg)] border border-[var(--env-line)]"
-              sizes="268px"
-            />
-            <figcaption className="mt-4 flex items-center justify-between">
-              <span className="label tnum">{`0${i + 1}`}</span>
-              <span className="label !text-[9.5px]">Awaiting consent</span>
-            </figcaption>
-          </figure>
-        ))}
-      </div>
+      <MemoryWall />
     </SectionShell>
   );
 }

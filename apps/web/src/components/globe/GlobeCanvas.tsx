@@ -24,7 +24,7 @@ export default function GlobeCanvas() {
           alpha: true,
           powerPreference: "high-performance",
         }}
-        camera={{ position: [0, 0.7, 3.15], fov: 38, near: 0.05, far: 100 }}
+        camera={{ position: [3.2, 0.5, -2.3], fov: 34, near: 0.05, far: 200 }}
       >
         <Suspense fallback={null}>
           <GlobeScene quality={quality} />

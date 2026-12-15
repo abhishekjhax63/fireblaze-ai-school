@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { ArrowRight } from "lucide-react";
 import { PageHero } from "@/components/sections/PageHero";
 import { SectionShell } from "@/components/sections/SectionShell";
+import { FounderReveal } from "@/components/about/FounderReveal";
 import { MagneticButton } from "@/components/ui/MagneticButton";
-import { SmartImage } from "@/components/ui/SmartImage";
 import { BRAND } from "@/lib/brand";
 import { COLLEGE_PARTNERS, ECOSYSTEM } from "@/lib/content";
 import { CENTERS, CONTACT } from "@/lib/site";
@@ -38,48 +38,7 @@ export default function AboutPage() {
       </PageHero>
 
       <SectionShell index={2} phase={0} className="pt-0">
-        <div className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
-          <figure>
-            <SmartImage
-              assetKey="founderPortrait"
-              className="rounded-[var(--radius-lg)] border border-[var(--env-line)]"
-              sizes="(min-width: 1024px) 40vw, 100vw"
-            />
-            <figcaption className="mt-5">
-              <p className="text-[15px] font-medium text-[var(--env-text)]">
-                {BRAND.founder}
-              </p>
-              <p className="label mt-1.5">Founder · Fireblaze AI School</p>
-            </figcaption>
-          </figure>
-
-          <div className="prose-fire max-w-[70ch]">
-            <p>
-              Fireblaze AI School was founded on {BRAND.founded} in {BRAND.city},{" "}
-              {BRAND.state}, to make high-demand technical skills reachable for learners
-              who are not in the metros.
-            </p>
-            <p>
-              The school runs eight career programs across data science, AI, full stack
-              development and marketing from three Nagpur centres, and live online
-              across Maharashtra. The flagship Post Graduate Program in Data Science
-              &amp; Analytics with GenAI is delivered under a NASSCOM partnership.
-            </p>
-            <p>
-              <strong>Mission.</strong> {BRAND.mission}
-            </p>
-            <p>
-              <strong>Vision.</strong> {BRAND.vision}
-            </p>
-            <p>
-              The teaching model is deliberately unglamorous: small classroom batches,
-              concept-first sessions, and a build at the end of every module. Placement
-              assistance covers resume work, mock interviews, group discussions and
-              connections to hiring partners, and it is stated plainly that no
-              placement guarantee is offered.
-            </p>
-          </div>
-        </div>
+        <FounderReveal />
       </SectionShell>
 
       <SectionShell index={3} phase={0} className="pt-0">

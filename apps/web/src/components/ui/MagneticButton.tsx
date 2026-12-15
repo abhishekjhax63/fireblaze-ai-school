@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRef, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-type Variant = "primary" | "outline" | "ghost" | "fire";
+type Variant = "primary" | "outline" | "ghost" | "fire" | "glass" | "glassSoft";
 type Size = "sm" | "md" | "lg";
 
 const VARIANTS: Record<Variant, string> = {
@@ -15,6 +15,9 @@ const VARIANTS: Record<Variant, string> = {
     "border border-[var(--env-line)] text-[var(--env-text)] hover:border-[var(--env-text)] bg-transparent",
   ghost:
     "border border-transparent text-[var(--env-text)] hover:bg-[color-mix(in_oklab,var(--env-text)_8%,transparent)]",
+  // Premium liquid-glass buttons — the optical stack lives in .glass-deep/.glass-soft.
+  glass: "glass-deep text-[var(--env-text)] hover:text-[var(--env-accent)]",
+  glassSoft: "glass-soft text-[var(--env-text)] hover:text-[var(--env-accent)]",
 };
 
 const SIZES: Record<Size, string> = {

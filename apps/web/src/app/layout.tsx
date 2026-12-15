@@ -57,8 +57,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fff5ee" },
-    { media: "(prefers-color-scheme: dark)", color: "#100c0b" },
+    { media: "(prefers-color-scheme: light)", color: "#f2f6fb" },
+    { media: "(prefers-color-scheme: dark)", color: "#050810" },
   ],
 };
 
@@ -76,7 +76,6 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      data-phase="0"
       className={`${GeistSans.variable} ${GeistMono.variable}`}
       suppressHydrationWarning
     >

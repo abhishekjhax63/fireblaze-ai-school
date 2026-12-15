@@ -23,7 +23,8 @@ type Status = "idle" | "playing" | "leaving" | "done";
  *   Stage 2 · Fragment Assembly the five logo segments fly in from depth
  *   Stage 3 · Energy Activation an orange wave travels through the mark
  *   Stage 4 · Logo Lock         segments lock, a light sweep crosses the mark
- *   Stage 5 · Cinematic Portal  the camera pushes through into the site
+ *   Stage 5 · Cinematic Portal  the camera pushes through the mark's negative
+ *                               space and a sunlit Earth is revealed behind it
  *
  * The percentage is bound to real asset readiness (the globe's texture set is
  * downloaded here and shared with the globe canvas), never to a fake timer.
@@ -187,7 +188,7 @@ export default function IntroLoader() {
   return (
     <div
       ref={overlay}
-      className="fixed inset-0 z-[100] overflow-hidden bg-[#0b0807]"
+      className="fixed inset-0 z-[100] overflow-hidden bg-[#07080d]"
       style={{ opacity: status === "idle" ? 0 : 1 }}
       role="dialog"
       aria-modal="true"

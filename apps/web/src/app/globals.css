@@ -2,7 +2,10 @@
 
 /* ==========================================================================
    FIREBLAZE CINEMATIC — DESIGN SYSTEM
-   Scroll-controlled environment: Porcelain → Peach → Molten → Ember → Obsidian
+   One scroll-driven journey: Daylight → Golden hour → Sunset → Blue hour →
+   Midnight → Deep night → Pre-dawn → Sunrise. The tokens below are the
+   daylight defaults; lib/environment.ts overwrites them on <html> as the page
+   scrolls, so every surface re-tones with the sky.
    ========================================================================== */
 
 @theme {
@@ -15,6 +18,11 @@
   --color-obsidian: #100c0b; /* Obsidian */
   --color-ash: #1c1614;
   --color-char: #2a221f;
+
+  /* Sky + atmosphere — the planet's own palette, deliberately not orange */
+  --color-sky: #8fc3ea;
+  --color-horizon: #d6e8fa;
+  --color-noon: #fbfdff;
 
   /* Type */
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
@@ -36,34 +44,26 @@
 }
 
 /* --------------------------------------------------------------------------
-   Tokens driven at runtime by scroll (cinematic environment)
+   Tokens driven at runtime by scroll (cinematic environment).
+   Defaults mirror the daylight keyframe so the first paint is already correct.
    -------------------------------------------------------------------------- */
 :root {
-  --env-ink: #100c0b;
-  --env-line: rgba(16, 12, 11, 0.14);
+  --env-glow-inner: rgb(251 253 255);
+  --env-glow-mid: rgb(214 232 250);
+  --env-glow-outer: rgb(164 202 234);
+  --env-focus: 5%;
+  --env-ink: rgb(242 246 251);
+  --env-line: rgba(13, 20, 32, 0.13);
   --env-surface: rgba(255, 255, 255, 0.5);
-  --env-glass-border: rgba(255, 255, 255, 0.55);
-  --env-glass-hi: rgba(255, 255, 255, 0.75);
-  --env-text: #100c0b;
-  --env-text-soft: rgba(16, 12, 11, 0.62);
-  --env-accent: #d92e19;
-  --nav-ink: #100c0b;
+  --env-glass-border: rgba(255, 255, 255, 0.72);
+  --env-glass-hi: rgba(255, 255, 255, 0.9);
+  --env-text: rgb(13 20 32);
+  --env-text-soft: rgba(13, 20, 32, 0.62);
+  --env-accent: rgb(217 46 25);
+  --env-darkness: 0;
+  --env-warmth: 0;
+  --env-shadow-rgb: 9, 15, 30;
   color-scheme: light;
-}
-
-/* Environment phase 4 inverts the system for the obsidian finale.
-   Set on the root element so the tokens cascade to every surface on the page. */
-:root[data-phase="4"] {
-  --env-ink: #fff5ee;
-  --env-line: rgba(255, 245, 238, 0.16);
-  --env-surface: rgba(28, 22, 20, 0.55);
-  --env-glass-border: rgba(255, 245, 238, 0.14);
-  --env-glass-hi: rgba(255, 213, 188, 0.18);
-  --env-text: #fff5ee;
-  --env-text-soft: rgba(255, 245, 238, 0.6);
-  --env-accent: #ff852b;
-  --nav-ink: #fff5ee;
-  color-scheme: dark;
 }
 
 /* --------------------------------------------------------------------------
@@ -138,80 +138,61 @@ html.lenis body {
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  transition: background 1200ms var(--ease-cine);
-  background: radial-gradient(
-      120% 90% at 50% 8%,
-      #fff5ee 0%,
-      #ffd5bc 34%,
-      #ff852b 72%,
-      #d92e19 100%
+  /* Sampled every frame from lib/environment.ts — no transitions here, the
+     values already move continuously with the scroll. */
+  background:
+    radial-gradient(
+      125% 92% at 50% var(--env-focus),
+      var(--env-glow-inner) 0%,
+      var(--env-glow-mid) 40%,
+      var(--env-glow-outer) 100%
     );
 }
 
-.env-stage[data-phase="0"] {
-  background: radial-gradient(
-      130% 100% at 50% 4%,
-      #fffdfb 0%,
-      #fff5ee 30%,
-      #ffd5bc 66%,
-      #ff852b 108%
-    );
-}
-.env-stage[data-phase="1"] {
-  background: radial-gradient(
-      130% 100% at 50% 10%,
-      #fff5ee 0%,
-      #ffd5bc 40%,
-      #ff9d4d 78%,
-      #ff591f 108%
-    );
-}
-.env-stage[data-phase="2"] {
-  background: radial-gradient(
-      140% 110% at 50% 20%,
-      #ffd5bc 0%,
-      #ff9d4d 34%,
-      #ff591f 70%,
-      #d92e19 104%
-    );
-}
-.env-stage[data-phase="3"] {
-  background: radial-gradient(
-      140% 115% at 50% 26%,
-      #ff852b 0%,
-      #ff591f 36%,
-      #d92e19 74%,
-      #6d1a10 108%
-    );
-}
-.env-stage[data-phase="4"] {
-  background: radial-gradient(
-      150% 125% at 50% 34%,
-      #d92e19 0%,
-      #7a1d12 30%,
-      #2a1410 62%,
-      #100c0b 92%
-    );
-}
-
-/* Soft environmental light bloom */
+/* Soft environmental light bloom — lift during daylight, settle after dark. */
 .env-bloom {
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
   mix-blend-mode: soft-light;
-  opacity: 0.5;
+  opacity: calc(0.55 - var(--env-darkness) * 0.3);
   background:
-    radial-gradient(60% 40% at 18% 12%, rgba(255, 255, 255, 0.5), transparent 60%),
-    radial-gradient(50% 40% at 86% 78%, rgba(16, 12, 11, 0.42), transparent 66%);
-  transition: opacity 1200ms var(--ease-cine);
-}
-:root[data-phase="4"] .env-bloom {
-  opacity: 0.28;
+    radial-gradient(60% 40% at 18% 10%, rgba(255, 255, 255, 0.55), transparent 60%),
+    radial-gradient(50% 40% at 86% 82%, rgba(9, 15, 30, 0.42), transparent 66%);
 }
 
-/* Fine film grain — keeps large gradients from banding and adds texture */
+/* --------------------------------------------------------------------------
+   Sunrise finale — the lens flare and lit horizon that close the journey.
+   Warmth rises back toward 1 at the Sunrise keyframe, so these lift with it.
+   -------------------------------------------------------------------------- */
+.sunrise-flare {
+  pointer-events: none;
+  mix-blend-mode: screen;
+  filter: blur(6px);
+  opacity: calc(0.32 + var(--env-warmth) * 0.55);
+  background: radial-gradient(
+    50% 58% at 50% 100%,
+    color-mix(in oklab, var(--env-accent) 88%, white 12%) 0%,
+    color-mix(in oklab, var(--env-accent) 44%, transparent) 28%,
+    transparent 64%
+  );
+}
+
+.sunrise-horizon {
+  pointer-events: none;
+  opacity: calc(0.28 + var(--env-warmth) * 0.5);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, var(--env-accent) 72%, white 18%) 50%,
+    transparent
+  );
+  box-shadow: 0 0 60px 6px
+    color-mix(in oklab, var(--env-accent) 34%, transparent);
+}
+
+/* Fixed film grain — keeps large gradients from banding and adds texture */
 .film-grain::after {
   content: "";
   position: absolute;
@@ -233,29 +214,105 @@ html.lenis body {
 }
 
 /* --------------------------------------------------------------------------
-   Surfaces
+   Liquid glass — a layered optical stack, not a flat blur.
+   One shared border + pointer-reactive specular sweep, three weights:
+   .glass-deep (hero / nav) · .glass (content) · .glass-soft (inputs, chips).
+   Layer 01 backdrop blur · 02 translucent body · 03 warm champagne wash at
+   golden hour · 04 inner edge highlight · 05 precision border · 06 ambient
+   shadow · 07 surface lighting on hover · 08 crisp content on top.
    -------------------------------------------------------------------------- */
-.glass {
-  background: linear-gradient(
-    150deg,
-    color-mix(in oklab, var(--env-glass-hi) 92%, transparent) 0%,
-    color-mix(in oklab, var(--env-surface) 78%, transparent) 48%,
-    color-mix(in oklab, var(--env-surface) 62%, transparent) 100%
-  );
-  backdrop-filter: blur(22px) saturate(150%);
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
+.glass-deep,
+.glass,
+.glass-soft {
+  position: relative;
   border: 1px solid var(--env-glass-border);
-  box-shadow:
-    inset 0 1px 0 0 color-mix(in oklab, var(--env-glass-hi) 55%, transparent),
-    inset 0 -1px 0 0 color-mix(in oklab, var(--env-ink) 6%, transparent),
-    0 24px 60px -28px rgba(16, 12, 11, 0.32);
 }
 
+/* Pointer-reactive surface lighting — --mx/--my are written by Environment. */
+.glass-deep::after,
+.glass::after,
+.glass-soft::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  mix-blend-mode: soft-light;
+  transition: opacity 520ms var(--ease-cine);
+  background: radial-gradient(
+    240px 240px at var(--mx, 50%) var(--my, 0%),
+    var(--env-glass-hi),
+    transparent 64%
+  );
+}
+.glass-deep:hover::after,
+.glass:hover::after,
+.glass-soft:hover::after {
+  opacity: 0.5;
+}
+
+/* Heaviest surface — hero plate, navigation, featured cards. */
+.glass-deep {
+  background:
+    linear-gradient(
+      152deg,
+      color-mix(in oklab, var(--env-glass-hi) 96%, transparent) 0%,
+      var(--env-surface) 52%,
+      color-mix(in oklab, var(--env-surface) 70%, transparent) 100%
+    ),
+    radial-gradient(
+      120% 130% at 18% 0%,
+      rgba(255, 196, 128, calc(var(--env-warmth) * 0.26)),
+      transparent 58%
+    );
+  backdrop-filter: blur(30px) saturate(168%);
+  -webkit-backdrop-filter: blur(30px) saturate(168%);
+  box-shadow:
+    inset 0 1px 0 0 var(--env-glass-hi),
+    inset 0 -1px 0 0 rgba(var(--env-shadow-rgb), 0.08),
+    inset 0 0 0 1px color-mix(in oklab, var(--env-glass-hi) 30%, transparent),
+    0 34px 80px -38px
+      rgba(var(--env-shadow-rgb), calc(0.5 - var(--env-darkness) * 0.14));
+}
+
+/* Standard content surface. */
+.glass {
+  background:
+    linear-gradient(
+      150deg,
+      color-mix(in oklab, var(--env-glass-hi) 88%, transparent) 0%,
+      var(--env-surface) 50%,
+      color-mix(in oklab, var(--env-surface) 76%, transparent) 100%
+    ),
+    radial-gradient(
+      120% 130% at 20% 0%,
+      rgba(255, 196, 128, calc(var(--env-warmth) * 0.18)),
+      transparent 60%
+    );
+  backdrop-filter: blur(22px) saturate(155%);
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  box-shadow:
+    inset 0 1px 0 0 color-mix(in oklab, var(--env-glass-hi) 60%, transparent),
+    inset 0 -1px 0 0 rgba(var(--env-shadow-rgb), 0.06),
+    inset 0 0 0 1px color-mix(in oklab, var(--env-glass-hi) 22%, transparent),
+    0 26px 60px -34px
+      rgba(var(--env-shadow-rgb), calc(0.42 - var(--env-darkness) * 0.12));
+}
+
+/* Light surface — inputs, chips, inline controls. */
 .glass-soft {
-  background: color-mix(in oklab, var(--env-surface) 62%, transparent);
-  backdrop-filter: blur(14px) saturate(130%);
-  -webkit-backdrop-filter: blur(14px) saturate(130%);
-  border: 1px solid var(--env-glass-border);
+  background: linear-gradient(
+    150deg,
+    color-mix(in oklab, var(--env-glass-hi) 56%, transparent),
+    color-mix(in oklab, var(--env-surface) 78%, transparent)
+  );
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  box-shadow:
+    inset 0 1px 0 0 color-mix(in oklab, var(--env-glass-hi) 55%, transparent),
+    0 12px 30px -20px
+      rgba(var(--env-shadow-rgb), calc(0.34 - var(--env-darkness) * 0.1));
 }
 
 .hairline {
@@ -398,6 +455,29 @@ html.lenis body {
   50% {
     transform: translateY(-6px);
   }
+}
+
+/* Spacecraft scroll cue — a pip travelling down an instrument track. */
+@keyframes fb-scroll-pip {
+  0% {
+    top: -20%;
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    top: 110%;
+    opacity: 0;
+  }
+}
+
+.fb-scroll-pip {
+  top: -20%;
+  animation: fb-scroll-pip 2.6s var(--ease-glide) infinite;
 }
 
 .marquee-track {

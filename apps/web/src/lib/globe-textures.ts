@@ -1,14 +1,14 @@
 import * as THREE from "three";
 
 /**
- * Shared texture cache for the Fireblaze globe.
+ * Shared texture cache for the Fireblaze Earth.
  *
  * Loaded once, shared by the intro sequence (which reports real readiness as
  * the loading percentage) and by the persistent globe canvas, so no texture is
  * ever fetched twice.
  *
- * Source imagery: the three.js project's public-domain planet maps, recoloured
- * in-shader to the Fireblaze palette (ivory landmasses, molten oceans).
+ * Source imagery: the three.js project's public-domain planet maps, shown as
+ * photographed — the planet is never recoloured to the brand palette.
  */
 
 export const GLOBE_TEXTURE_FILES = {
@@ -16,6 +16,7 @@ export const GLOBE_TEXTURE_FILES = {
   spec: "/textures/earth_specular_2048.jpg",
   clouds: "/textures/earth_clouds_1024.png",
   night: "/textures/earth_lights_2048.png",
+  normal: "/textures/earth_normal_2048.jpg",
 } as const;
 
 export type GlobeTextures = {
@@ -23,6 +24,7 @@ export type GlobeTextures = {
   spec: THREE.Texture;
   clouds: THREE.Texture;
   night: THREE.Texture;
+  normal: THREE.Texture;
 };
 
 let cache: GlobeTextures | null = null;

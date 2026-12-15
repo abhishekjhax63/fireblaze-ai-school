@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Check, Download } from "lucide-react";
 import { PageHero } from "@/components/sections/PageHero";
 import { SectionShell } from "@/components/sections/SectionShell";
-import { GlassCard } from "@/components/ui/GlassCard";
+import { AppScreens } from "@/components/learn/AppScreens";
 import { MagneticButton } from "@/components/ui/MagneticButton";
 import { SmartImage } from "@/components/ui/SmartImage";
 import { BRAND } from "@/lib/brand";
@@ -52,33 +52,7 @@ export default function FireblazeLearnPage() {
       </PageHero>
 
       <SectionShell index={2} phase={0} className="pt-0">
-        <div className="flex flex-wrap gap-px overflow-hidden rounded-[var(--radius-lg)] border border-[var(--env-line)] bg-[var(--env-line)]">
-          {APP.tabs.map((t, i) => (
-            <span
-              key={t}
-              className={
-                i === 0
-                  ? "flex-1 bg-[var(--env-ink)] px-5 py-4 text-center font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--env-ink)]"
-                  : "flex-1 bg-[color-mix(in_oklab,var(--env-surface)_60%,transparent)] px-5 py-4 text-center font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--env-text-soft)] backdrop-blur-md"
-              }
-            >
-              {t}
-            </span>
-          ))}
-        </div>
-
-        <div className="mt-6 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {APP.features.map((f) => (
-            <GlassCard key={f.title} depth className="flex h-full flex-col p-6">
-              <h2 className="editorial text-[17px] text-[var(--env-text)]">
-                {f.title}
-              </h2>
-              <p className="pretty mt-3 text-[13px] leading-relaxed text-[var(--env-text-soft)]">
-                {f.body}
-              </p>
-            </GlassCard>
-          ))}
-        </div>
+        <AppScreens />
       </SectionShell>
 
       <SectionShell index={3} phase={0} className="pt-0">

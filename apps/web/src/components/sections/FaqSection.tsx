@@ -10,31 +10,47 @@ const GROUPS = ["All", ...FAQ_GROUPS] as const;
 type Group = (typeof GROUPS)[number];
 
 /**
- * 13 — FAQ.
+ * 13 — FAQ · the night half of the journey.
  *
- * Twelve verified questions, filtered by group. The group control resets the
- * accordion so the first answer of a new group is the one that opens.
+ * Split so the two elements never touch: the left two-fifths are deliberately
+ * left empty for the photoreal night Earth that station 13's camera aims there,
+ * and every word of the section lives inside a dark liquid-glass panel on the
+ * right. Questions, filters and answers therefore sit on a readable surface
+ * rather than over the planet's city lights.
  */
 export function FaqSection() {
   const [group, setGroup] = useState<Group>("All");
   const items = group === "All" ? FAQ : FAQ.filter((f) => f.group === group);
 
   return (
-    <SectionShell id="faq" index={13} phase={4}>
-      <div className="grid gap-12 lg:grid-cols-[0.75fr_1.25fr] lg:items-start">
-        <SectionHead
-          index={13}
-          eyebrow="FAQ"
-          title={
-            <>
-              Questions, <span className="fire-text">answered plainly.</span>
-            </>
-          }
-          lede="Fees, eligibility, modes and outcomes — stated without marketing language."
-        />
+    <SectionShell
+      id="faq"
+      index={13}
+      phase={4}
+      containerClassName="max-w-[1520px]"
+    >
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-center">
+        {/* Reserved for the night Earth — intentionally empty. */}
+        <div className="hidden lg:block" aria-hidden />
 
-        <div>
-          <div className="flex flex-wrap gap-2" role="tablist" aria-label="FAQ groups">
+        <div className="glass-deep rounded-[var(--radius-xl)] p-6 sm:p-9 lg:p-11">
+          <SectionHead
+            index={13}
+            eyebrow="FAQ"
+            title={
+              <>
+                Questions, <span className="fire-text">answered plainly.</span>
+              </>
+            }
+            lede="Fees, eligibility, modes and outcomes — stated without marketing language."
+            maxWidth="46ch"
+          />
+
+          <div
+            className="mt-8 flex flex-wrap gap-2"
+            role="tablist"
+            aria-label="FAQ groups"
+          >
             {GROUPS.map((g) => {
               const active = g === group;
               return (
