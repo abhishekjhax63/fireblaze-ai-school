@@ -15,7 +15,8 @@ const pad = (n: number) => String(n).padStart(2, "0");
 /**
  * Full-screen navigation. Sits one layer under the header (z-45 vs z-50) so the
  * same button that opened it can close it, and the brand mark stays visible on
- * the obsidian surface.
+ * the cream surface. It is intentionally bright — the reference's menu is a
+ * warm cream sheet, not the old obsidian one.
  */
 export default function MenuOverlay() {
   const open = useSyncExternalStore(
@@ -54,21 +55,22 @@ export default function MenuOverlay() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.45, ease: EASE }}
-          className="film-grain fixed inset-0 z-[45] overflow-y-auto bg-obsidian text-porcelain"
+          className="film-grain fixed inset-0 z-[45] overflow-y-auto bg-[#fff8ef] text-[#2a1208]"
           role="dialog"
           aria-modal="true"
           aria-label="Site menu"
         >
-          {/* watermark */}
-          <FireblazeMark className="pointer-events-none absolute -right-16 -top-10 h-[52vmin] w-[52vmin] text-[rgba(255,133,43,0.05)]" />
+          {/* warm cream → orange wash, echoing the sky behind it */}
           <div
             className="pointer-events-none absolute inset-0"
             style={{
               background:
-                "radial-gradient(70% 50% at 12% 0%, rgba(255,89,31,0.20), transparent 62%)",
+                "radial-gradient(62% 48% at 12% 0%, rgba(255,240,222,0.95), transparent 62%), radial-gradient(120% 110% at 100% 100%, rgba(255,173,128,0.55), transparent 70%)",
             }}
             aria-hidden
           />
+          {/* watermark */}
+          <FireblazeMark className="pointer-events-none absolute -right-16 -top-10 h-[52vmin] w-[52vmin] text-[rgba(255,133,43,0.09)]" />
 
           <div className="relative mx-auto w-full max-w-[1760px] px-4 pb-14 pt-28 sm:px-7 sm:pt-32">
             <div className="grid gap-14 lg:grid-cols-[1.5fr_1fr] lg:gap-20">
@@ -87,16 +89,16 @@ export default function MenuOverlay() {
                   >
                     <Link
                       href={link.href}
-                      className="group flex items-baseline gap-4 border-b border-[rgba(255,245,238,0.1)] py-3 sm:py-3.5"
+                      className="group flex items-baseline gap-4 border-b border-[rgba(42,18,8,0.12)] py-3 sm:py-3.5"
                     >
-                      <span className="w-6 shrink-0 font-mono text-[10px] tracking-[0.2em] text-[rgba(255,245,238,0.38)]">
+                      <span className="w-6 shrink-0 font-mono text-[10px] tracking-[0.2em] text-[rgba(42,18,8,0.42)]">
                         {pad(i + 1)}
                       </span>
-                      <span className="display block text-[clamp(1.7rem,5.4vw,2.9rem)] text-porcelain transition-all duration-500 [transition-timing-function:var(--ease-cine)] group-hover:translate-x-1.5 group-hover:text-fire">
+                      <span className="display block text-[clamp(1.7rem,5.4vw,2.9rem)] text-[#2a1208] transition-all duration-500 [transition-timing-function:var(--ease-cine)] group-hover:translate-x-1.5 group-hover:text-molten">
                         {link.label}
                       </span>
                       <ArrowUpRight
-                        className="ml-auto h-5 w-5 shrink-0 translate-y-1 text-[rgba(255,245,238,0.3)] transition-all duration-500 [transition-timing-function:var(--ease-cine)] group-hover:translate-x-1 group-hover:text-fire"
+                        className="ml-auto h-5 w-5 shrink-0 translate-y-1 text-[rgba(42,18,8,0.32)] transition-all duration-500 [transition-timing-function:var(--ease-cine)] group-hover:translate-x-1 group-hover:text-molten"
                         strokeWidth={1.5}
                       />
                     </Link>
@@ -112,39 +114,39 @@ export default function MenuOverlay() {
                 className="space-y-9"
               >
                 <div>
-                  <p className="label !text-[rgba(255,245,238,0.45)]">
+                  <p className="label !text-[rgba(42,18,8,0.5)]">
                     Talk to a counsellor
                   </p>
                   <a
                     href={`tel:${CONTACT.primaryPhone.replace(/\s/g, "")}`}
-                    className="mt-3 block text-[clamp(1.3rem,3.4vw,1.75rem)] font-medium tracking-[-0.02em] text-porcelain transition-colors duration-300 hover:text-fire"
+                    className="mt-3 block text-[clamp(1.3rem,3.4vw,1.75rem)] font-medium tracking-[-0.02em] text-[#2a1208] transition-colors duration-300 hover:text-molten"
                   >
                     {CONTACT.primaryPhone}
                   </a>
                   <a
                     href={`mailto:${CONTACT.general}`}
-                    className="mt-1.5 block text-[13.5px] text-[rgba(255,245,238,0.66)] transition-colors duration-300 hover:text-porcelain"
+                    className="mt-1.5 block text-[13.5px] text-[rgba(42,18,8,0.66)] transition-colors duration-300 hover:text-[#2a1208]"
                   >
                     {CONTACT.general}
                   </a>
                 </div>
 
                 <div>
-                  <p className="label !text-[rgba(255,245,238,0.45)]">Centres</p>
+                  <p className="label !text-[rgba(42,18,8,0.5)]">Centres</p>
                   <ul className="mt-3 space-y-3.5">
                     {CENTERS.map((c) => (
                       <li key={c.name} className="flex gap-3">
-                        <span className="mt-[6px] h-1 w-1 shrink-0 rounded-full bg-fire" />
+                        <span className="mt-[6px] h-1 w-1 shrink-0 rounded-full bg-molten" />
                         <span>
-                          <span className="block text-[14px] font-medium text-porcelain">
+                          <span className="block text-[14px] font-medium text-[#2a1208]">
                             {c.name}
                             {c.role === "Head Office" && (
-                              <span className="ml-2 font-mono text-[9px] uppercase tracking-[0.18em] text-[rgba(255,245,238,0.42)]">
+                              <span className="ml-2 font-mono text-[9px] uppercase tracking-[0.18em] text-[rgba(42,18,8,0.45)]">
                                 Head Office
                               </span>
                             )}
                           </span>
-                          <span className="mt-0.5 block max-w-[34ch] text-[12.5px] leading-snug text-[rgba(255,245,238,0.55)]">
+                          <span className="mt-0.5 block max-w-[34ch] text-[12.5px] leading-snug text-[rgba(42,18,8,0.58)]">
                             {c.address}
                           </span>
                         </span>
@@ -156,7 +158,7 @@ export default function MenuOverlay() {
                 <div className="flex flex-wrap items-center gap-2.5">
                   <Link
                     href="/programs"
-                    className="inline-flex items-center gap-2 rounded-full bg-molten px-5 py-3 text-[12.5px] font-medium text-white transition-colors duration-300 hover:bg-fire"
+                    className="inline-flex items-center gap-2 rounded-[10px] bg-[#111111] px-5 py-3 text-[12.5px] font-medium text-white transition-colors duration-300 hover:bg-molten"
                   >
                     Explore programs
                     <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2} />
@@ -165,21 +167,21 @@ export default function MenuOverlay() {
                     href={BRAND.playStore}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-full border border-[rgba(255,245,238,0.22)] px-5 py-3 text-[12.5px] font-medium text-porcelain transition-colors duration-300 hover:border-[rgba(255,245,238,0.55)]"
+                    className="inline-flex items-center gap-2 rounded-[10px] border border-[rgba(42,18,8,0.24)] px-5 py-3 text-[12.5px] font-medium text-[#2a1208] transition-colors duration-300 hover:border-[rgba(42,18,8,0.55)]"
                   >
                     Get Fireblaze Learn
                   </a>
                 </div>
 
                 {socials.length > 0 && (
-                  <div className="flex flex-wrap gap-x-5 gap-y-2 border-t border-[rgba(255,245,238,0.1)] pt-6">
+                  <div className="flex flex-wrap gap-x-5 gap-y-2 border-t border-[rgba(42,18,8,0.12)] pt-6">
                     {socials.map((s) => (
                       <a
                         key={s.label}
                         href={s.href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="label !text-[10px] !tracking-[0.2em] text-[rgba(255,245,238,0.55)] transition-colors duration-300 hover:text-fire"
+                        className="label !text-[10px] !tracking-[0.2em] text-[rgba(42,18,8,0.58)] transition-colors duration-300 hover:text-molten"
                       >
                         {s.label}
                       </a>
@@ -193,12 +195,12 @@ export default function MenuOverlay() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.5, duration: 0.7 }}
-              className="mt-16 flex flex-wrap items-end justify-between gap-4 border-t border-[rgba(255,245,238,0.1)] pt-6"
+              className="mt-16 flex flex-wrap items-end justify-between gap-4 border-t border-[rgba(42,18,8,0.12)] pt-6"
             >
-              <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-[rgba(255,213,188,0.7)]">
+              <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-[rgba(214,74,30,0.85)]">
                 {BRAND.tagline}
               </p>
-              <p className="text-[12px] text-[rgba(255,245,238,0.5)]">
+              <p className="text-[12px] text-[rgba(42,18,8,0.5)]">
                 Founded {BRAND.founded} by {BRAND.founder} · {BRAND.city},{" "}
                 {BRAND.state}
               </p>

@@ -184,7 +184,7 @@ export default function LogoAssembly2D({
               cx={pt.sx}
               cy={pt.sy}
               r={pt.r}
-              fill="#ff852b"
+              fill="#fff0de"
               opacity={0}
             />
           ))}

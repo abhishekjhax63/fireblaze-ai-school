@@ -1,10 +1,15 @@
 /**
- * The cinematic environment timeline.
+ * The warm environment timeline.
  *
- * One continuous journey from daylight to sunrise, keyed to scroll progress —
- * not a phase toggle and not a theme switch. Each keyframe declares the sky
- * gradient (three stops + a focus height) and how "dark" the environment has
- * become, which is what the design tokens are interpolated from.
+ * One continuous journey through Fireblaze's own brand family — bright cream
+ * and peach daylight, a warm afternoon, a rich golden-orange sunset, and a deep
+ * ember evening. Each keyframe declares the sky gradient (three stops + a focus
+ * height) and how "dark" the environment has become, which is what the design
+ * tokens are interpolated from.
+ *
+ * The whole timeline stays inside cream → peach → orange → ember. There is no
+ * blue NASA sky and no black space band: the brief is explicit that the site
+ * must never leave the orange brand family.
  *
  * All colour work happens in plain sRGB so the result can be written straight
  * back to CSS custom properties on <html>.
@@ -24,29 +29,27 @@ type Stage = {
   inner: RGB;
   mid: RGB;
   edge: RGB;
-  /** 0 = daylight interface, 1 = obsidian interface. */
+  /** 0 = bright cream interface, 1 = deep ember interface. */
   darkness: number;
-  /** 0 = neutral glass, 1 = champagne/golden glass (golden hour, sunset, sunrise). */
+  /** 0 = neutral cream glass, 1 = saturated orange glass. */
   warmth: number;
 };
 
 /**
- * The seven scroll bands the whole experience is choreographed against.
- * Each boundary below is a keyframe, so a band is the span between two
- * keyframes and every transition is a continuous interpolation, never a cut.
+ * The six scroll bands the whole experience is choreographed against. Each
+ * boundary below is a keyframe, so a band is the span between two keyframes and
+ * every transition is a continuous interpolation, never a cut.
  *
- *   00–15%  daylight          15–30%  golden hour      30–45%  sunset
- *   45–60%  blue hour         60–80%  night            80–95%  deep space
- *   95–100% sunrise
+ *   00–20%  daylight      20–42%  afternoon      42–64%  golden hour
+ *   64–84%  sunset        84–100% ember
  */
 export const BANDS = [
   { id: "daylight", label: "Daylight", from: 0.0 },
-  { id: "golden", label: "Golden hour", from: 0.15 },
-  { id: "sunset", label: "Sunset", from: 0.3 },
-  { id: "blue", label: "Blue hour", from: 0.45 },
-  { id: "night", label: "Night", from: 0.6 },
-  { id: "space", label: "Deep space", from: 0.8 },
-  { id: "sunrise", label: "Sunrise", from: 0.95 },
+  { id: "afternoon", label: "Afternoon", from: 0.2 },
+  { id: "golden", label: "Golden hour", from: 0.42 },
+  { id: "sunset", label: "Sunset", from: 0.64 },
+  { id: "ember", label: "Ember", from: 0.84 },
+  { id: "deep-ember", label: "Deep ember", from: 1.0 },
 ] as const;
 
 export type BandId = (typeof BANDS)[number]["id"];
@@ -59,37 +62,35 @@ export function bandAt(progress: number) {
   return BANDS[i];
 }
 
-/** The journey. Daylight → golden hour → sunset → blue hour → night → space → sunrise. */
+/** The journey. Bright cream daylight → warm afternoon → golden sunset → deep ember. */
 export const STAGES: Stage[] = [
-  { p: 0.0, label: "Daylight", focus: 5, inner: [251, 253, 255], mid: [214, 232, 250], edge: [164, 202, 234], darkness: 0, warmth: 0 },
-  { p: 0.15, label: "Golden hour", focus: 10, inner: [255, 246, 232], mid: [252, 220, 180], edge: [232, 166, 116], darkness: 0.05, warmth: 0.55 },
-  { p: 0.3, label: "Sunset", focus: 20, inner: [255, 214, 166], mid: [233, 126, 84], edge: [86, 42, 88], darkness: 0.38, warmth: 0.95 },
-  { p: 0.45, label: "Blue hour", focus: 30, inner: [148, 166, 214], mid: [54, 66, 128], edge: [17, 18, 52], darkness: 0.92, warmth: 0.26 },
-  { p: 0.6, label: "Night", focus: 35, inner: [30, 40, 78], mid: [9, 13, 32], edge: [3, 4, 11], darkness: 1, warmth: 0.04 },
-  { p: 0.8, label: "Deep space", focus: 43, inner: [9, 14, 40], mid: [3, 5, 13], edge: [1, 1, 3], darkness: 1, warmth: 0 },
-  { p: 0.95, label: "Pre-dawn", focus: 52, inner: [24, 18, 40], mid: [9, 6, 18], edge: [3, 2, 6], darkness: 1, warmth: 0.16 },
-  { p: 1.0, label: "Sunrise", focus: 74, inner: [255, 218, 162], mid: [175, 84, 62], edge: [26, 16, 30], darkness: 0.82, warmth: 0.9 },
+  { p: 0.0, label: "Daylight", focus: 6, inner: [255, 252, 245], mid: [255, 238, 218], edge: [255, 209, 172], darkness: 0, warmth: 0.2 },
+  { p: 0.2, label: "Afternoon", focus: 12, inner: [255, 247, 234], mid: [255, 220, 182], edge: [255, 176, 131], darkness: 0.08, warmth: 0.5 },
+  { p: 0.42, label: "Golden hour", focus: 22, inner: [255, 236, 206], mid: [255, 190, 132], edge: [255, 140, 60], darkness: 0.22, warmth: 0.82 },
+  { p: 0.64, label: "Sunset", focus: 34, inner: [255, 201, 155], mid: [255, 132, 55], edge: [214, 62, 26], darkness: 0.42, warmth: 1.0 },
+  { p: 0.84, label: "Ember", focus: 46, inner: [246, 147, 92], mid: [198, 72, 38], edge: [132, 38, 24], darkness: 0.58, warmth: 0.86 },
+  { p: 1.0, label: "Deep ember", focus: 62, inner: [255, 158, 104], mid: [176, 58, 32], edge: [86, 24, 18], darkness: 0.68, warmth: 0.92 },
 ];
 
-/** Interface tokens at full daylight and at midnight; everything between is a lerp. */
+/** Interface tokens at full daylight and at the deep-ember end; everything between is a lerp. */
 const LIGHT = {
-  ink: [242, 246, 251] as RGB,
-  text: [13, 20, 32] as RGB,
-  textSoft: [13, 20, 32, 0.74] as RGBA,
-  surface: [255, 255, 255, 0.5] as RGBA,
-  glassBorder: [255, 255, 255, 0.72] as RGBA,
-  glassHi: [255, 255, 255, 0.9] as RGBA,
-  line: [13, 20, 32, 0.13] as RGBA,
-  accent: [217, 46, 25] as RGB,
+  ink: [255, 248, 239] as RGB,
+  text: [17, 17, 17] as RGB,
+  textSoft: [85, 66, 56, 0.82] as RGBA,
+  surface: [255, 248, 232, 0.62] as RGBA,
+  glassBorder: [255, 255, 255, 0.9] as RGBA,
+  glassHi: [255, 255, 255, 0.96] as RGBA,
+  line: [17, 17, 17, 0.1] as RGBA,
+  accent: [255, 87, 34] as RGB,
 };
 
 const DARK = {
-  ink: [5, 8, 16] as RGB,
-  text: [240, 245, 255] as RGB,
-  textSoft: [222, 232, 255, 0.76] as RGBA,
-  surface: [16, 22, 40, 0.46] as RGBA,
-  glassBorder: [255, 255, 255, 0.16] as RGBA,
-  glassHi: [255, 255, 255, 0.26] as RGBA,
+  ink: [46, 17, 12] as RGB,
+  text: [255, 244, 236] as RGB,
+  textSoft: [255, 224, 206, 0.82] as RGBA,
+  surface: [72, 28, 18, 0.5] as RGBA,
+  glassBorder: [255, 255, 255, 0.24] as RGBA,
+  glassHi: [255, 255, 255, 0.34] as RGBA,
   line: [255, 255, 255, 0.14] as RGBA,
   accent: [255, 133, 43] as RGB,
 };
@@ -102,17 +103,18 @@ const smoothstep = (edge0: number, edge1: number, x: number) => {
 };
 
 /**
- * The readability wash runs on its own, wider-spaced daylight/night poles.
+ * The readability wash runs on its own, narrower daylight/ember poles.
  *
  * `--env-ink` and `--env-text` are both plain lerps of the same `tone`, so
  * around mid-journey they cross: for a stretch of the scroll the ink, the text
- * and the sky are all the same mid-grey, and secondary copy over a sunlit limb
+ * and the sky are all the same mid-tone, and secondary copy over a sunlit limb
  * simply disappears. The wash therefore does not lerp between those two ends —
- * it is pushed to a near-white / near-black pair either side of a narrow band
- * at `tone = 0.5`, so whatever the type is doing, its backdrop is an extreme.
+ * it is pushed to a near-white cream / near-black ember pair either side of a
+ * narrow band at `tone = 0.5`, so whatever the type is doing, its backdrop is
+ * an extreme. Both extremes stay warm, so the wash never fights the palette.
  */
-const VEIL_LIGHT: RGB = [248, 250, 253];
-const VEIL_DARK: RGB = [6, 9, 17];
+const VEIL_LIGHT: RGB = [255, 249, 241];
+const VEIL_DARK: RGB = [38, 13, 9];
 
 const mixRGB = (a: RGB, b: RGB, t: number): RGB => [
   lerp(a[0], b[0], t),
@@ -127,8 +129,7 @@ const mixRGBA = (a: RGBA, b: RGBA, t: number): RGBA => [
   lerp(a[3], b[3], t),
 ];
 
-const rgb = (c: RGB) =>
-  `rgb(${c.map((v) => Math.round(v)).join(" ")})`;
+const rgb = (c: RGB) => `rgb(${c.map((v) => Math.round(v)).join(" ")})`;
 const rgba = (c: RGBA) =>
   `rgba(${Math.round(c[0])}, ${Math.round(c[1])}, ${Math.round(c[2])}, ${c[3].toFixed(3)})`;
 
@@ -165,17 +166,14 @@ export function sampleEnvironment(progress: number): EnvState {
   const darkness = lerp(a.darkness, b.darkness, t);
   const warmth = lerp(a.warmth, b.warmth, t);
 
-  // "Tone" is how dark the rendered page actually reads. The raw darkness
-  // scalar is still low at sunset, when the sky is a bright peach wash, so
-  // type and accents ride a steeper curve instead: dark text stays dark through
-  // golden hour and sunset, and only inverts once the sky itself has gone
-  // (blue hour onward). Without this, secondary text lands mid-grey on a warm
-  // mid-tone glass at exactly the point the journey is most cinematic, and
-  // contrast falls below WCAG AA.
-  const tone = smoothstep(0.3, 0.72, darkness);
+  // "Tone" is how dark the rendered page actually reads. Type and accents ride
+  // a steeper curve than the raw darkness so that dark text stays dark through
+  // golden hour and sunset — the brightest, warmest stretch — and only inverts
+  // once the environment has genuinely gone deep ember.
+  const tone = smoothstep(0.34, 0.72, darkness);
   // Type and the wash both ride far narrower bands than the rest of the
   // palette. Lerping them across the whole journey parks them at the same
-  // mid-grey as the sky for a long stretch of scroll, which is exactly where
+  // mid-tone as the sky for a long stretch of scroll, which is exactly where
   // secondary copy vanishes over a sunlit limb. A crisp flip keeps the type
   // near-black or near-white; the wash flips the other way at very nearly a
   // step, so its backdrop is an extreme for as long as the type is anywhere
@@ -221,38 +219,43 @@ export function sampleEnvironment(progress: number): EnvState {
    The interface timeline above and the planet's own lighting are sampled from
    the same scroll progress, so the glass, the sky and the Earth can never
    disagree about what time of day it is.
+
+   The planet is a stylised orange-and-ivory globe, not orbital photography, so
+   "night" here only ever means a gentle dimming of the far limb — never a true
+   dark side and never a star field.
    -------------------------------------------------------------------------- */
 
 type EarthKey = {
   p: number;
   /** Fraction of one solar revolution around the planet. 0 = fully lit from the
-   *  viewer's side, 0.5 = fully dark, 1 = lit again (the sunrise). */
+   *  viewer's side, 0.5 = mostly shaded, 1 = lit again. */
   sweep: number;
+  /** Warmth of the sunlight, 0..1. */
   warm: number;
+  /** Depth of the shaded limb, 0..1. */
   night: number;
+  /** Star-field opacity — kept at zero: the palette never leaves the brand. */
   stars: number;
+  /** Atmospheric limb colour (0..255 sRGB). */
   atmo: RGB;
+  /** Atmospheric limb intensity multiplier. */
   rim: number;
 };
 
 const EARTH_KEYS: EarthKey[] = [
-  { p: 0.0, sweep: 0.0, warm: 0.0, night: 0.0, stars: 0.0, atmo: [77, 142, 222], rim: 1.0 },
-  { p: 0.15, sweep: 0.06, warm: 0.55, night: 0.0, stars: 0.0, atmo: [104, 150, 224], rim: 1.0 },
-  { p: 0.3, sweep: 0.17, warm: 0.95, night: 0.15, stars: 0.0, atmo: [156, 130, 208], rim: 1.15 },
-  { p: 0.45, sweep: 0.31, warm: 0.26, night: 0.65, stars: 0.35, atmo: [92, 88, 176], rim: 0.95 },
-  { p: 0.6, sweep: 0.45, warm: 0.05, night: 1.0, stars: 0.85, atmo: [48, 60, 126], rim: 0.75 },
-  { p: 0.8, sweep: 0.5, warm: 0.0, night: 1.0, stars: 1.0, atmo: [34, 44, 102], rim: 0.65 },
-  { p: 0.88, sweep: 0.515, warm: 0.16, night: 1.0, stars: 1.0, atmo: [66, 50, 96], rim: 0.65 },
-  { p: 0.95, sweep: 0.53, warm: 0.24, night: 0.92, stars: 0.88, atmo: [104, 64, 88], rim: 0.8 },
-  { p: 1.0, sweep: 1.0, warm: 1.0, night: 0.0, stars: 0.22, atmo: [190, 126, 108], rim: 1.3 },
+  { p: 0.0, sweep: 0.0, warm: 0.3, night: 0.0, stars: 0.0, atmo: [255, 170, 104], rim: 1.0 },
+  { p: 0.25, sweep: 0.05, warm: 0.55, night: 0.0, stars: 0.0, atmo: [255, 152, 92], rim: 1.0 },
+  { p: 0.5, sweep: 0.11, warm: 0.82, night: 0.05, stars: 0.0, atmo: [255, 128, 68], rim: 1.05 },
+  { p: 0.75, sweep: 0.18, warm: 1.0, night: 0.12, stars: 0.0, atmo: [240, 100, 56], rim: 1.0 },
+  { p: 1.0, sweep: 0.26, warm: 1.0, night: 0.2, stars: 0.0, atmo: [228, 84, 50], rim: 1.12 },
 ];
 
 export type EarthState = {
-  /** Fraction of one solar revolution: 0 fully lit → 0.5 fully dark → 1 lit. */
+  /** Fraction of one solar revolution: 0 fully lit → 0.5 mostly shaded → 1 lit. */
   sweep: number;
   /** Warmth of the sunlight, 0..1. */
   warm: number;
-  /** Strength of the night side and its city lights, 0..1. */
+  /** Depth of the shaded limb, 0..1. */
   night: number;
   /** Star-field opacity, 0..1. */
   stars: number;

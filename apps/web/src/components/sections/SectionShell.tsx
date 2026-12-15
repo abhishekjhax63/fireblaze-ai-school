@@ -87,7 +87,7 @@ export function SectionHead({
         className="display mt-5 text-[clamp(1.9rem,4.9vw,3.35rem)] text-[var(--env-text)]"
         data-reveal="mask"
       >
-        {title}
+        <span className="mask-inner">{title}</span>
       </h2>
 
       {lede && (

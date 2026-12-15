@@ -7,8 +7,10 @@ import * as THREE from "three";
  * the loading percentage) and by the persistent globe canvas, so no texture is
  * ever fetched twice.
  *
- * Source imagery: the three.js project's public-domain planet maps, shown as
- * photographed — the planet is never recoloured to the brand palette.
+ * Source imagery: the three.js project's public-domain planet maps. They are
+ * used as *data*, not as final colour — the specular map doubles as a land
+ * mask and the colour map's luminance drives the orange/ivory recolour in
+ * components/globe/shaders.ts. The planet is never shown as a blue NASA Earth.
  */
 
 export const GLOBE_TEXTURE_FILES = {

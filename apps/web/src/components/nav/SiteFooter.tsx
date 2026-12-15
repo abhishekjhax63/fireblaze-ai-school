@@ -10,8 +10,9 @@ import {
 } from "@/lib/site";
 
 /**
- * Site footer. Sits on the finale phase, where the design tokens have inverted
- * to porcelain-on-obsidian, so it needs no special-case styling.
+ * Site footer. Sits on the finale phase, where the design tokens have warmed to
+ * deep ink-on-cream and the sunrise planet parks on the horizon, so it needs no
+ * special-case styling.
  */
 export default function SiteFooter() {
   const socials = verifiedSocials();

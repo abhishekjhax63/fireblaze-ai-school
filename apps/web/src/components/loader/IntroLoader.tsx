@@ -34,7 +34,8 @@ type Status = "idle" | "playing" | "leaving" | "done";
  *   Stage 3 · Energy Activation an orange wave travels through the mark
  *   Stage 4 · Logo Lock         segments lock, a light sweep crosses the mark
  *   Stage 5 · Cinematic Portal  the camera pushes through the mark's negative
- *                               space and a sunlit Earth is revealed behind it
+ *                               space and the ivory-and-orange Earth is
+ *                               revealed behind it
  *
  * The percentage is bound to real asset readiness (the globe's texture set is
  * downloaded here and shared with the globe canvas), never to a fake timer.
@@ -202,18 +203,31 @@ export default function IntroLoader() {
   return (
     <div
       ref={overlay}
-      className="fixed inset-0 z-[100] overflow-hidden bg-[#07080d]"
+      className="fixed inset-0 z-[100] overflow-hidden bg-[#ff8f4a]"
       style={{ opacity: status === "idle" ? 0 : 1 }}
       role="dialog"
       aria-modal="true"
       aria-label="Loading Fireblaze AI School"
     >
-      {/* warm vignette over near-black */}
+      {/* The cinematic orange-and-cream environment. It matches the daylight sky
+          the hero opens on, so the portal transition is a continuation rather
+          than a cut: bright cream falling into a rich orange band. */}
       <div
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "radial-gradient(58% 46% at 50% 50%, rgba(255,89,31,0.18), transparent 72%)",
+            "radial-gradient(58% 42% at 18% 8%, rgba(255,247,236,0.96), transparent 58%), radial-gradient(135% 125% at 50% 118%, #ffb27a 0%, #ff8f4a 32%, #ef5a1f 64%, #c53714 100%)",
+        }}
+        aria-hidden
+      />
+      {/* A warm bloom sitting behind the mark, so the ivory logo always has a
+          lit field to read against. */}
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(40% 36% at 50% 50%, rgba(255,238,218,0.55), transparent 72%)",
+          mixBlendMode: "screen",
         }}
         aria-hidden
       />
@@ -231,11 +245,11 @@ export default function IntroLoader() {
 
       {/* top rail */}
       <div className="absolute inset-x-0 top-0 flex items-center justify-between p-5 sm:p-7">
-        <span className="flex flex-col leading-none opacity-45">
-          <span className="text-[12px] font-medium uppercase tracking-[0.2em] text-porcelain">
+        <span className="flex flex-col leading-none">
+          <span className="text-[12px] font-semibold uppercase tracking-[0.2em] text-[#3a1a0c]">
             Fireblaze
           </span>
-          <span className="mt-[3px] font-mono text-[8.5px] uppercase tracking-[0.3em] text-porcelain">
+          <span className="mt-[3px] font-mono text-[8.5px] uppercase tracking-[0.3em] text-[rgba(58,26,12,0.62)]">
             AI School
           </span>
         </span>
@@ -243,7 +257,7 @@ export default function IntroLoader() {
         <button
           type="button"
           onClick={() => leave(true)}
-          className="group flex items-center gap-2 rounded-full border border-[rgba(255,245,238,0.18)] px-4 py-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[rgba(255,245,238,0.72)] transition-colors duration-300 hover:border-[rgba(255,245,238,0.5)] hover:text-porcelain"
+          className="group flex items-center gap-2 rounded-[10px] border border-[rgba(58,26,12,0.28)] bg-white/70 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[#3a1a0c] backdrop-blur-md transition-colors duration-300 hover:bg-white"
         >
           Skip intro
           <span className="text-[13px] leading-none transition-transform duration-300 group-hover:translate-x-0.5">
@@ -258,20 +272,20 @@ export default function IntroLoader() {
         className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-6 p-5 sm:p-7"
       >
         <div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-[rgba(255,213,188,0.72)]">
+          <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-[rgba(255,240,226,0.86)]">
             Ignite · Inspire · Innovate
           </p>
-          <p className="mt-2 max-w-[30ch] text-[13px] leading-snug tracking-[-0.01em] text-[rgba(255,245,238,0.82)]">
+          <p className="mt-2 max-w-[30ch] text-[13px] leading-snug tracking-[-0.01em] text-[rgba(255,248,240,0.94)]">
             Igniting the Fireblaze experience
           </p>
         </div>
 
         <div className="text-right">
-          <p className="tnum font-mono text-[32px] leading-none text-porcelain sm:text-[40px]">
+          <p className="tnum font-mono text-[32px] leading-none text-white sm:text-[40px]">
             {String(pct).padStart(3, "0")}
-            <span className="ml-0.5 align-top text-[13px] opacity-45">%</span>
+            <span className="ml-0.5 align-top text-[13px] opacity-60">%</span>
           </p>
-          <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.24em] text-[rgba(255,245,238,0.45)]">
+          <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.24em] text-[rgba(255,240,226,0.7)]">
             {pct < 100 ? "Preparing the globe" : "Entering"}
           </p>
         </div>
@@ -279,7 +293,7 @@ export default function IntroLoader() {
 
       {/* progress hairline */}
       <div
-        className="absolute bottom-0 left-0 h-px bg-gradient-to-r from-molten to-fire transition-[width] duration-200 ease-out"
+        className="absolute bottom-0 left-0 h-px bg-gradient-to-r from-[#ffd8be] to-white transition-[width] duration-200 ease-out"
         style={{ width: `${pct}%` }}
         aria-hidden
       />

@@ -1,37 +1,36 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-import { ArrowUp, MessageCircle, Phone } from "lucide-react";
+import { useState, useSyncExternalStore } from "react";
+import { ArrowRight, MessageCircle, X } from "lucide-react";
+import { TICKER } from "@/lib/content";
 import { CONTACT } from "@/lib/site";
-import { sceneStore } from "@/lib/scene-store";
-import { scrollToTarget } from "@/lib/lenis";
 import { menuStore } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
 const digits = (s: string) => s.replace(/[^\d]/g, "");
 
 /**
- * The bottom-right utility dock: reach Fireblaze on WhatsApp or a call from any
- * point on the page, and return to the top once the page has moved.
+ * The bottom-right corner, matching the reference.
+ *
+ * A compact white information strip with a small orange-red "NOW" label and a
+ * working close button, carrying verified Fireblaze updates on a continuous
+ * horizontal loop. A single round WhatsApp action sits above it — the page's
+ * one persistent contact affordance. On a phone the strip shrinks to a single
+ * compact line so it never overlaps the section navigator on the left.
  */
 export default function UtilityDock() {
-  const { section } = useSyncExternalStore(
-    sceneStore.subscribe,
-    sceneStore.get,
-    sceneStore.server,
-  );
   const menuOpen = useSyncExternalStore(
     menuStore.subscribe,
     menuStore.get,
     menuStore.server,
   );
+  const [dismissed, setDismissed] = useState(false);
 
   const phone = digits(CONTACT.primaryPhone);
   const whatsapp = `https://wa.me/${phone}`;
-  const showTop = section > 0;
 
-  const base =
-    "grid h-11 w-11 place-items-center rounded-full border border-[rgba(255,245,238,0.14)] bg-obsidian text-porcelain shadow-[0_16px_34px_-20px_rgba(16,12,11,0.75)] transition-all duration-400 [transition-timing-function:var(--ease-cine)] hover:bg-[#231b18]";
+  // One continuous statement, repeated so the marquee can loop seamlessly.
+  const line = TICKER.join("      •      ");
 
   return (
     <div
@@ -42,38 +41,47 @@ export default function UtilityDock() {
           : "opacity-100",
       )}
     >
-      <button
-        type="button"
-        onClick={() => scrollToTarget(0, { duration: 1.25 })}
-        aria-label="Back to top"
-        tabIndex={showTop ? 0 : -1}
-        className={cn(
-          base,
-          showTop
-            ? "translate-y-0 opacity-100"
-            : "pointer-events-none translate-y-2 opacity-0",
-        )}
-      >
-        <ArrowUp className="h-4 w-4" strokeWidth={1.9} />
-      </button>
-
       <a
         href={whatsapp}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Message Fireblaze on WhatsApp"
-        className={base}
+        className="grid h-11 w-11 place-items-center rounded-full bg-[#111111] text-white shadow-[0_18px_40px_-20px_rgba(80,28,10,0.7)] transition-transform duration-300 [transition-timing-function:var(--ease-cine)] hover:-translate-y-0.5"
       >
         <MessageCircle className="h-4 w-4" strokeWidth={1.9} />
       </a>
 
-      <a
-        href={`tel:${phone}`}
-        aria-label="Call Fireblaze"
-        className={base}
-      >
-        <Phone className="h-4 w-4" strokeWidth={1.9} />
-      </a>
+      {!dismissed && (
+        <div className="flex max-w-[58vw] items-stretch overflow-hidden rounded-[12px] bg-white shadow-[0_20px_44px_-26px_rgba(80,28,10,0.6)] sm:max-w-[520px]">
+          <span className="flex shrink-0 items-center gap-1.5 bg-[#d73b17] px-3 py-2.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-white">
+            Now
+            <ArrowRight className="h-3 w-3" strokeWidth={2.4} />
+          </span>
+
+          <div className="relative flex min-w-0 flex-1 items-center overflow-hidden">
+            <div className="fb-ticker flex whitespace-nowrap">
+              <span className="px-4 text-[12px] text-[#111111] sm:text-[12.5px]">
+                {line}
+              </span>
+              <span
+                aria-hidden
+                className="px-4 text-[12px] text-[#111111] sm:text-[12.5px]"
+              >
+                {line}
+              </span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setDismissed(true)}
+            aria-label="Dismiss updates"
+            className="grid w-9 shrink-0 place-items-center bg-white text-[#111111] transition-colors duration-200 hover:bg-[#fff0de]"
+          >
+            <X className="h-3.5 w-3.5" strokeWidth={2.2} />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

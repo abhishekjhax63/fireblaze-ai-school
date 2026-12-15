@@ -10,13 +10,13 @@ const GROUPS = ["All", ...FAQ_GROUPS] as const;
 type Group = (typeof GROUPS)[number];
 
 /**
- * 13 — FAQ · the night half of the journey.
+ * 13 — FAQ · the deep-ember turn of the journey.
  *
  * Split so the two elements never touch: the left two-fifths are deliberately
- * left empty for the photoreal night Earth that station 13's camera aims there,
- * and every word of the section lives inside a dark liquid-glass panel on the
- * right. Questions, filters and answers therefore sit on a readable surface
- * rather than over the planet's city lights.
+ * left empty for the ivory-and-orange Earth that station 13's camera aims
+ * there, and every word of the section lives inside a frosted cream glass panel
+ * on the right. Questions, filters and answers therefore sit on a readable
+ * surface rather than over the planet itself.
  */
 export function FaqSection() {
   const [group, setGroup] = useState<Group>("All");

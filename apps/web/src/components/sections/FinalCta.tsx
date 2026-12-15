@@ -39,7 +39,9 @@ export function FinalCta() {
           data-reveal="mask"
           style={reveal(80)}
         >
-          The future is <span className="fire-text">yours to build.</span>
+          <span className="mask-inner">
+            The future is <span className="fire-text">yours to build.</span>
+          </span>
         </h2>
 
         <p

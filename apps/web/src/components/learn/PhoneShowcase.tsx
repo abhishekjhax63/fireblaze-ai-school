@@ -96,67 +96,67 @@ export function PhoneShowcase() {
       >
         {/* ------------------------------------------------ phone shell */}
         <div
-          className="absolute inset-0 rounded-[42px] border border-[var(--env-glass-border)] shadow-[0_50px_120px_-40px_rgba(6,10,22,0.7)]"
+          className="absolute inset-0 rounded-[42px] border border-[rgba(255,255,255,0.85)] shadow-[0_50px_120px_-40px_rgba(191,92,32,0.5)]"
           style={{
             background:
-              "linear-gradient(150deg, #1b1e26 0%, #0b0d12 46%, #14161d 100%)",
+              "linear-gradient(150deg, #fff7ee 0%, #ffe9d7 46%, #f4d6bd 100%)",
             transform: "translateZ(0px)",
           }}
         >
           {/* screen */}
-          <div className="absolute inset-[9px] overflow-hidden rounded-[34px] bg-[linear-gradient(180deg,#0a0c14_0%,#0d1018_60%,#090b11_100%)]">
+          <div className="absolute inset-[9px] overflow-hidden rounded-[34px] bg-[linear-gradient(180deg,#fff8ef_0%,#fff1e2_60%,#ffead6_100%)]">
             {/* pointer-reactive glass sheen */}
             <div
-              className="pointer-events-none absolute inset-0 z-30 opacity-[0.18]"
+              className="pointer-events-none absolute inset-0 z-30 opacity-[0.5]"
               style={{
                 background:
-                  "linear-gradient(112deg, transparent 34%, rgba(255,255,255,0.5) 49%, transparent 60%)",
+                  "linear-gradient(112deg, transparent 34%, rgba(255,255,255,0.7) 49%, transparent 60%)",
               }}
               aria-hidden
             />
             {/* dynamic island */}
-            <div className="absolute left-1/2 top-2.5 z-30 h-[22px] w-[86px] -translate-x-1/2 rounded-full bg-black/85" />
+            <div className="absolute left-1/2 top-2.5 z-30 h-[22px] w-[86px] -translate-x-1/2 rounded-full bg-[#2a1208]" />
 
             {/* app: header */}
             <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between px-5 pt-9">
               <div>
-                <p className="font-mono text-[8.5px] uppercase tracking-[0.26em] text-white/45">
+                <p className="font-mono text-[8.5px] uppercase tracking-[0.26em] text-[#8a6f5e]">
                   Fireblaze Learn
                 </p>
-                <p className="mt-1 text-[15px] font-medium text-white">
+                <p className="mt-1 text-[15px] font-medium text-[#111111]">
                   Good evening
                 </p>
               </div>
-              <span className="grid h-8 w-8 place-items-center rounded-full border border-white/12 bg-white/6 text-[11px] text-white/80">
+              <span className="grid h-8 w-8 place-items-center rounded-full border border-white/70 bg-white/55 text-[11px] text-[#554238] backdrop-blur-md">
                 AK
               </span>
             </div>
 
             {/* app: hero streak strip */}
-            <div className="absolute inset-x-5 top-[92px] flex items-center gap-3 rounded-2xl border border-white/10 bg-white/4 p-3 backdrop-blur-sm">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[linear-gradient(160deg,#ff852b,#d92e19)] text-white">
+            <div className="absolute inset-x-5 top-[92px] flex items-center gap-3 rounded-2xl border border-white/70 bg-white/50 p-3 shadow-[0_10px_30px_-18px_rgba(191,92,32,0.5)] backdrop-blur-md">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[linear-gradient(160deg,#ff852b,#d73b17)] text-white shadow-[0_8px_18px_-8px_rgba(215,59,23,0.8)]">
                 <Flame className="h-4 w-4" strokeWidth={2} />
               </span>
               <div className="flex-1">
-                <p className="text-[12px] font-medium text-white">
+                <p className="text-[12px] font-medium text-[#111111]">
                   5-day streak
                 </p>
-                <p className="text-[10px] text-white/50">
+                <p className="text-[10px] text-[#8a6f5e]">
                   Keep it alive today
                 </p>
               </div>
             </div>
 
             {/* app: tab bar */}
-            <div className="absolute inset-x-0 bottom-0 z-10 border-t border-white/8 bg-black/40 px-4 pb-4 pt-3 backdrop-blur-md">
+            <div className="absolute inset-x-0 bottom-0 z-10 border-t border-white/60 bg-[rgba(255,248,239,0.72)] px-4 pb-4 pt-3 backdrop-blur-xl">
               <div className="flex items-center justify-between">
                 {["Home", "Arena", "Learn", "Career"].map((t, i) => (
                   <span
                     key={t}
                     className={
                       i === 0
-                        ? "font-mono text-[8.5px] uppercase tracking-[0.16em] text-white"
-                        : "font-mono text-[8.5px] uppercase tracking-[0.16em] text-white/40"
+                        ? "font-mono text-[8.5px] uppercase tracking-[0.16em] text-[#111111]"
+                        : "font-mono text-[8.5px] uppercase tracking-[0.16em] text-[#a08a7b]"
                     }
                   >
                     {t}
@@ -272,8 +272,8 @@ export function PhoneShowcase() {
           }}
         >
           <span
-            className="grid h-[62px] w-[62px] place-items-center rounded-full border border-white/35"
-            style={{ background: "rgba(11,10,14,0.28)" }}
+            className="grid h-[62px] w-[62px] place-items-center rounded-full border border-white/45"
+            style={{ background: "rgba(120,36,12,0.26)" }}
           >
             <Award className="h-7 w-7 text-white" strokeWidth={1.75} />
           </span>

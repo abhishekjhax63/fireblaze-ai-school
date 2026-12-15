@@ -4,7 +4,17 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { LOGO_BOX, segmentOffsets } from "@/lib/brand";
-import { loadGlobeTextures, peekGlobeTextures } from "@/lib/globe-textures";
+import {
+  loadGlobeTextures,
+  peekGlobeTextures,
+  type GlobeTextures,
+} from "@/lib/globe-textures";
+import {
+  atmoFragment,
+  atmoVertex,
+  earthFragment,
+  earthVertex,
+} from "@/components/globe/shaders";
 
 /**
  * Animation channels shared between the GSAP timeline in <IntroLoader /> and
@@ -49,77 +59,112 @@ function scatterFor(i: number) {
 }
 
 /**
- * Stage 5 · the sunlit Earth reveal.
+ * Stage 5 · the ivory-and-orange Earth reveal.
  *
- * As the camera pushes through the negative space of the assembled mark, a
- * photographed Earth — the same public-domain maps the site's globe uses —
- * drifts into frame behind it, warm-lit from the same key light as the logo.
- * It is never recoloured: blue oceans, white cloud tops, blue atmospheric
- * edge. Tied to the portal channel so the crossover into the daylight site is
- * continuous rather than a cut.
+ * As the camera pushes through the negative space of the assembled mark, the
+ * same stylised planet the site is built around swells into frame behind it —
+ * luminous ivory continents over warm orange oceans, drawn with the globe's
+ * own recolour shader so the crossover into the hero is continuous rather than
+ * a cut. It is deliberately *not* a photographic blue NASA Earth.
  */
 function RevealEarth({ anim }: { anim: RefObject<LoaderAnim> }) {
-  const [color, setColor] = useState<THREE.Texture | null>(
-    peekGlobeTextures()?.color ?? null,
+  const [tex, setTex] = useState<GlobeTextures | null>(
+    peekGlobeTextures() ?? null,
   );
+  const group = useRef<THREE.Group>(null);
   const earth = useRef<THREE.Mesh>(null);
   const atmo = useRef<THREE.Mesh>(null);
+  const sun = useMemo(() => new THREE.Vector3(0.72, 0.34, 0.6).normalize(), []);
 
   useEffect(() => {
     let alive = true;
     loadGlobeTextures()
       .then((t) => {
-        if (alive) setColor(t.color);
+        if (alive) setTex(t);
       })
       .catch(() => {
-        /* the fallback blue planet still reads as Earth */
+        /* the shader still renders the palette without the maps */
       });
     return () => {
       alive = false;
     };
   }, []);
 
+  const earthMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: earthVertex,
+        fragmentShader: earthFragment,
+        uniforms: {
+          uColor: { value: null },
+          uSpec: { value: null },
+          uNormal: { value: null },
+          uClouds: { value: null },
+          uCloudRot: { value: 0 },
+          uShadow: { value: 1 },
+          uSun: { value: sun.clone() },
+          uNightMix: { value: 0 },
+          uSunWarm: { value: 0.42 },
+          uAtmo: { value: 0.9 },
+          uAtmoColor: { value: new THREE.Color("#ff9858") },
+          uRelief: { value: 0.7 },
+        },
+      }),
+    [sun],
+  );
+
+  const atmoMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: atmoVertex,
+        fragmentShader: atmoFragment,
+        uniforms: {
+          uColor: { value: new THREE.Color("#ff9858") },
+          uSun: { value: sun.clone() },
+          uIntensity: { value: 0.9 },
+        },
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        side: THREE.BackSide,
+        depthWrite: false,
+      }),
+    [sun],
+  );
+
+  useEffect(() => {
+    if (!tex) return;
+    tex.spec.colorSpace = THREE.NoColorSpace;
+    tex.normal.colorSpace = THREE.NoColorSpace;
+    earthMat.uniforms.uColor.value = tex.color;
+    earthMat.uniforms.uSpec.value = tex.spec;
+    earthMat.uniforms.uNormal.value = tex.normal;
+    earthMat.uniforms.uClouds.value = tex.clouds;
+    earthMat.needsUpdate = true;
+  }, [tex, earthMat]);
+
   useFrame((_, delta) => {
     const a = anim.current;
     if (!a) return;
-    const reveal = clamp01((a.portal - 0.12) / 0.5);
+    const reveal = clamp01((a.portal - 0.1) / 0.45);
 
-    if (earth.current) {
-      earth.current.visible = reveal > 0.01;
-      earth.current.rotation.y += delta * 0.045;
-      (earth.current.material as THREE.MeshStandardMaterial).opacity = reveal;
+    if (group.current) {
+      group.current.visible = reveal > 0.001;
+      // The planet swells into frame as the camera pushes through the mark.
+      group.current.scale.setScalar(0.42 + reveal * 0.58);
     }
-    if (atmo.current) {
-      atmo.current.visible = reveal > 0.01;
-      atmo.current.rotation.y += delta * 0.045;
-      (atmo.current.material as THREE.MeshBasicMaterial).opacity = reveal * 0.45;
+    if (earth.current) earth.current.rotation.y += delta * 0.06;
+    if (atmo.current && earth.current) {
+      atmo.current.rotation.y = earth.current.rotation.y;
     }
   });
 
   return (
-    <group position={[1.7, -1.5, -16]}>
-      <mesh ref={earth} rotation={[0.16, 2.4, 0.1]}>
-        <sphereGeometry args={[5, 64, 64]} />
-        <meshStandardMaterial
-          map={color ?? undefined}
-          color={color ? "#ffffff" : "#2c7fd0"}
-          roughness={0.86}
-          metalness={0.05}
-          transparent
-          opacity={0}
-        />
+    <group ref={group} position={[0.9, -3.1, -14]} visible={false}>
+      <mesh ref={earth} rotation={[0.16, 2.4, 0.1]} material={earthMat}>
+        <sphereGeometry args={[5, 96, 96]} />
       </mesh>
-      {/* atmospheric limb — a soft blue halo at the daylight edge */}
-      <mesh ref={atmo} scale={1.012}>
-        <sphereGeometry args={[5, 48, 48]} />
-        <meshBasicMaterial
-          color="#5ba7ff"
-          transparent
-          opacity={0}
-          side={THREE.BackSide}
-          blending={THREE.AdditiveBlending}
-          depthWrite={false}
-        />
+      <mesh ref={atmo} scale={1.02} material={atmoMat}>
+        <sphereGeometry args={[5, 64, 64]} />
       </mesh>
     </group>
   );
@@ -170,7 +215,7 @@ const particleFragment = /* glsl */ `
     float r = length(c);
     if (r > 0.5) discard;
     float core = smoothstep(0.5, 0.0, r);
-    vec3 col = mix(vec3(1.0, 0.34, 0.1), vec3(1.0, 0.88, 0.7), core * core);
+    vec3 col = mix(vec3(1.0, 0.4, 0.14), vec3(1.0, 0.74, 0.44), core * core);
     gl_FragColor = vec4(pow(col, vec3(0.4545)), core * core * vAlpha);
   }
 `;

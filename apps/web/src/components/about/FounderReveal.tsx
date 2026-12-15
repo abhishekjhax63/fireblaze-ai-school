@@ -41,7 +41,7 @@ export function FounderReveal() {
             className="display mt-5 text-[clamp(2rem,4.6vw,3.1rem)] leading-[1.05] text-[var(--env-text)]"
             data-reveal="mask"
           >
-            {BRAND.founder}
+            <span className="mask-inner">{BRAND.founder}</span>
           </h2>
           <p className="label mt-3">
             Founder &amp; Lead Instructor · Fireblaze AI School

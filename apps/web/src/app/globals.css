@@ -9,20 +9,23 @@
    ========================================================================== */
 
 @theme {
-  /* Brand palette — exact graduated orange family */
+  /* Brand palette — the reference's graduated orange family */
   --color-fire: #ff852b; /* Fireblaze Orange */
-  --color-molten: #ff591f; /* Molten Orange */
-  --color-ember: #d92e19; /* Ember Red */
-  --color-peach: #ffd5bc; /* Warm Peach */
-  --color-porcelain: #fff5ee; /* Porcelain */
-  --color-obsidian: #100c0b; /* Obsidian */
-  --color-ash: #1c1614;
-  --color-char: #2a221f;
+  --color-molten: #ff5722; /* Vibrant Orange */
+  --color-ember: #d73b17; /* Deep Orange */
+  --color-blaze: #ff1744; /* Gradient Accent */
+  --color-peach: #ffd8be; /* Light Peach */
+  --color-softorange: #ffad80; /* Soft Orange */
+  --color-cream: #fff0de; /* Warm Cream */
+  --color-porcelain: #fff8ef; /* Porcelain */
+  --color-obsidian: #1a0d07; /* Warm near-black — buttons + menu only */
+  --color-ash: #241310;
+  --color-char: #33201a;
 
-  /* Sky + atmosphere — the planet's own palette, deliberately not orange */
-  --color-sky: #8fc3ea;
-  --color-horizon: #d6e8fa;
-  --color-noon: #fbfdff;
+  /* Warm environment palette — the planet's own colours now live in the brand */
+  --color-sky: #ffad80;
+  --color-horizon: #ffd8be;
+  --color-noon: #fff8ef;
 
   /* Type */
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
@@ -48,25 +51,25 @@
    Defaults mirror the daylight keyframe so the first paint is already correct.
    -------------------------------------------------------------------------- */
 :root {
-  --env-glow-inner: rgb(251 253 255);
-  --env-glow-mid: rgb(214 232 250);
-  --env-glow-outer: rgb(164 202 234);
-  --env-focus: 5%;
-  --env-ink: rgb(242 246 251);
+  --env-glow-inner: rgb(255 252 245);
+  --env-glow-mid: rgb(255 238 218);
+  --env-glow-outer: rgb(255 209 172);
+  --env-focus: 6%;
+  --env-ink: rgb(255 248 239);
   /* The readability wash. Deliberately not `--env-ink`: it is pushed to a
-     near-extreme (near-white here, near-black after dusk) so it can never sit
-     at the same luminance as the type. See lib/environment.ts. */
-  --env-veil: rgb(248 250 253);
-  --env-line: rgba(13, 20, 32, 0.13);
-  --env-surface: rgba(255, 255, 255, 0.5);
-  --env-glass-border: rgba(255, 255, 255, 0.72);
-  --env-glass-hi: rgba(255, 255, 255, 0.9);
-  --env-text: rgb(13 20 32);
-  --env-text-soft: rgba(13, 20, 32, 0.74);
-  --env-accent: rgb(217 46 25);
+     near-extreme (near-white cream here, near-black ember after dusk) so it can
+     never sit at the same luminance as the type. See lib/environment.ts. */
+  --env-veil: rgb(255 249 241);
+  --env-line: rgba(17, 17, 17, 0.1);
+  --env-surface: rgba(255, 248, 232, 0.62);
+  --env-glass-border: rgba(255, 255, 255, 0.9);
+  --env-glass-hi: rgba(255, 255, 255, 0.96);
+  --env-text: rgb(17 17 17);
+  --env-text-soft: rgba(85, 66, 56, 0.82);
+  --env-accent: rgb(255 87 34);
   --env-darkness: 0;
-  --env-warmth: 0;
-  --env-shadow-rgb: 9, 15, 30;
+  --env-warmth: 0.2;
+  --env-shadow-rgb: 150, 62, 24;
   color-scheme: light;
 }
 
@@ -153,31 +156,32 @@ html.lenis body {
     );
 }
 
-/* Soft environmental light bloom — lift during daylight, settle after dark. */
+/* Soft environmental light — a bright cream wash top-left, warming toward the
+   bottom-right, exactly as the reference composition reads. */
 .env-bloom {
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
   mix-blend-mode: soft-light;
-  opacity: calc(0.55 - var(--env-darkness) * 0.3);
+  opacity: calc(0.62 - var(--env-darkness) * 0.26);
   background:
-    radial-gradient(60% 40% at 18% 10%, rgba(255, 255, 255, 0.55), transparent 60%),
-    radial-gradient(50% 40% at 86% 82%, rgba(9, 15, 30, 0.42), transparent 66%);
+    radial-gradient(58% 44% at 16% 8%, rgba(255, 255, 255, 0.7), transparent 62%),
+    radial-gradient(54% 46% at 88% 90%, rgba(214, 86, 26, 0.38), transparent 68%);
 }
 
 /* --------------------------------------------------------------------------
-   Sunrise finale — the lens flare and lit horizon that close the journey.
-   Warmth rises back toward 1 at the Sunrise keyframe, so these lift with it.
+   Ember finale — the glowing horizon that closes the journey. Warmth rises
+   toward 1 at the deep-ember keyframe, so these lift with it.
    -------------------------------------------------------------------------- */
 .sunrise-flare {
   pointer-events: none;
   mix-blend-mode: screen;
   filter: blur(6px);
-  opacity: calc(0.32 + var(--env-warmth) * 0.55);
+  opacity: calc(0.3 + var(--env-warmth) * 0.55);
   background: radial-gradient(
     50% 58% at 50% 100%,
-    color-mix(in oklab, var(--env-accent) 88%, white 12%) 0%,
+    color-mix(in oklab, var(--env-accent) 86%, white 14%) 0%,
     color-mix(in oklab, var(--env-accent) 44%, transparent) 28%,
     transparent 64%
   );
@@ -196,13 +200,14 @@ html.lenis body {
     color-mix(in oklab, var(--env-accent) 34%, transparent);
 }
 
-/* Fixed film grain — keeps large gradients from banding and adds texture */
+/* Fixed film grain — keeps large gradients from banding and adds a very subtle
+   texture. Kept low so it reads as tooth in the paint, never as visible noise. */
 .film-grain::after {
   content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: 0.5;
+  opacity: 0.28;
   mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.42'/%3E%3C/svg%3E");
 }
@@ -212,7 +217,7 @@ html.lenis body {
   inset: 0;
   z-index: 60;
   pointer-events: none;
-  opacity: 0.42;
+  opacity: 0.2;
   mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.4'/%3E%3C/svg%3E");
 }
@@ -258,65 +263,56 @@ html.lenis body {
 
 /* Heaviest surface — hero plate, navigation, featured cards. */
 .glass-deep {
-  background:
-    linear-gradient(
-      152deg,
-      color-mix(in oklab, var(--env-glass-hi) 96%, transparent) 0%,
-      var(--env-surface) 52%,
-      color-mix(in oklab, var(--env-surface) 70%, transparent) 100%
-    ),
-    radial-gradient(
-      120% 130% at 18% 0%,
-      rgba(255, 196, 128, calc(var(--env-warmth) * 0.26)),
-      transparent 58%
-    );
-  backdrop-filter: blur(30px) saturate(168%);
-  -webkit-backdrop-filter: blur(30px) saturate(168%);
+  background-color: var(--env-surface);
+  background-image: linear-gradient(
+    152deg,
+    color-mix(in oklab, var(--env-glass-hi) 82%, transparent) 0%,
+    transparent 44%,
+    color-mix(in oklab, var(--env-glass-hi) 22%, transparent) 100%
+  );
+  backdrop-filter: blur(34px) saturate(150%);
+  -webkit-backdrop-filter: blur(34px) saturate(150%);
   box-shadow:
     inset 0 1px 0 0 var(--env-glass-hi),
     inset 0 -1px 0 0 rgba(var(--env-shadow-rgb), 0.08),
-    inset 0 0 0 1px color-mix(in oklab, var(--env-glass-hi) 30%, transparent),
-    0 34px 80px -38px
-      rgba(var(--env-shadow-rgb), calc(0.5 - var(--env-darkness) * 0.14));
+    inset 0 0 0 1px color-mix(in oklab, var(--env-glass-hi) 34%, transparent),
+    0 34px 80px -40px
+      rgba(var(--env-shadow-rgb), calc(0.52 - var(--env-darkness) * 0.16));
 }
 
 /* Standard content surface. */
 .glass {
-  background:
-    linear-gradient(
-      150deg,
-      color-mix(in oklab, var(--env-glass-hi) 88%, transparent) 0%,
-      var(--env-surface) 50%,
-      color-mix(in oklab, var(--env-surface) 76%, transparent) 100%
-    ),
-    radial-gradient(
-      120% 130% at 20% 0%,
-      rgba(255, 196, 128, calc(var(--env-warmth) * 0.18)),
-      transparent 60%
-    );
-  backdrop-filter: blur(22px) saturate(155%);
-  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  background-color: color-mix(in oklab, var(--env-surface) 82%, transparent);
+  background-image: linear-gradient(
+    150deg,
+    color-mix(in oklab, var(--env-glass-hi) 62%, transparent) 0%,
+    transparent 48%,
+    color-mix(in oklab, var(--env-glass-hi) 16%, transparent) 100%
+  );
+  backdrop-filter: blur(26px) saturate(142%);
+  -webkit-backdrop-filter: blur(26px) saturate(142%);
   box-shadow:
-    inset 0 1px 0 0 color-mix(in oklab, var(--env-glass-hi) 60%, transparent),
+    inset 0 1px 0 0 color-mix(in oklab, var(--env-glass-hi) 70%, transparent),
     inset 0 -1px 0 0 rgba(var(--env-shadow-rgb), 0.06),
-    inset 0 0 0 1px color-mix(in oklab, var(--env-glass-hi) 22%, transparent),
+    inset 0 0 0 1px color-mix(in oklab, var(--env-glass-hi) 24%, transparent),
     0 26px 60px -34px
-      rgba(var(--env-shadow-rgb), calc(0.42 - var(--env-darkness) * 0.12));
+      rgba(var(--env-shadow-rgb), calc(0.44 - var(--env-darkness) * 0.14));
 }
 
 /* Light surface — inputs, chips, inline controls. */
 .glass-soft {
-  background: linear-gradient(
+  background-color: color-mix(in oklab, var(--env-surface) 60%, transparent);
+  background-image: linear-gradient(
     150deg,
-    color-mix(in oklab, var(--env-glass-hi) 56%, transparent),
-    color-mix(in oklab, var(--env-surface) 78%, transparent)
+    color-mix(in oklab, var(--env-glass-hi) 48%, transparent),
+    transparent
   );
-  backdrop-filter: blur(14px) saturate(135%);
-  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  backdrop-filter: blur(16px) saturate(130%);
+  -webkit-backdrop-filter: blur(16px) saturate(130%);
   box-shadow:
-    inset 0 1px 0 0 color-mix(in oklab, var(--env-glass-hi) 55%, transparent),
+    inset 0 1px 0 0 color-mix(in oklab, var(--env-glass-hi) 60%, transparent),
     0 12px 30px -20px
-      rgba(var(--env-shadow-rgb), calc(0.34 - var(--env-darkness) * 0.1));
+      rgba(var(--env-shadow-rgb), calc(0.36 - var(--env-darkness) * 0.12));
 }
 
 .hairline {
@@ -512,18 +508,32 @@ html.lenis body {
   transform: none;
 }
 
-/* Larger editorial mask reveal */
+/* Larger editorial mask reveal.
+   The wipe lives on an inner `.mask-inner`, never on the observed element
+   itself: a fully-closed clip-path collapses the heading's intersection rect
+   to zero, so the IntersectionObserver would never fire and the headline would
+   stay hidden. Keeping the outer box intact lets the wipe run as intended. */
 [data-reveal="mask"] {
-  transform: translateY(64px);
+  opacity: 0;
+  transform: none;
+  transition: opacity 620ms var(--ease-cine);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+[data-reveal="mask"] > .mask-inner {
+  display: block;
   clip-path: inset(0 0 100% 0);
+  transform: translateY(42px);
   transition:
-    opacity 1000ms var(--ease-cine),
-    transform 1100ms var(--ease-cine),
-    clip-path 1100ms var(--ease-cine);
+    clip-path 1100ms var(--ease-cine),
+    transform 1100ms var(--ease-cine);
+  transition-delay: var(--reveal-delay, 0ms);
 }
 [data-reveal="mask"].is-in {
-  transform: none;
-  clip-path: inset(0 0 -10% 0);
+  opacity: 1;
+}
+[data-reveal="mask"].is-in > .mask-inner {
+  clip-path: inset(0 0 -28% 0);
+  transform: translateY(0);
 }
 
 /* --------------------------------------------------------------------------
@@ -599,6 +609,29 @@ html.lenis body {
   animation: fb-marquee 42s linear infinite;
 }
 
+/* Live information ticker — one continuous line gliding through the strip.
+   Hovering pauses it so a line can actually be read. */
+@keyframes fb-ticker {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.fb-ticker {
+  animation: fb-ticker 38s linear infinite;
+}
+.fb-ticker:hover {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fb-ticker {
+    animation: none;
+  }
+}
+
 .skeleton {
   background: linear-gradient(
     90deg,
@@ -621,7 +654,8 @@ html.lenis body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
-  [data-reveal] {
+  [data-reveal],
+  [data-reveal] .mask-inner {
     opacity: 1 !important;
     transform: none !important;
     clip-path: none !important;
@@ -657,10 +691,11 @@ html.fb-intro body {
 }
 
 /* --------------------------------------------------------------------------
-   Gradient text — Fireblaze orange family, used for one emphasis per headline
+   Gradient text — the reference's vibrant orange→red emphasis, used for one
+   line of a headline
    -------------------------------------------------------------------------- */
 .fire-text {
-  background: linear-gradient(96deg, #ff852b 0%, #ff591f 42%, #d92e19 100%);
+  background: linear-gradient(96deg, #ff852b 0%, #ff5722 52%, #ff1744 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

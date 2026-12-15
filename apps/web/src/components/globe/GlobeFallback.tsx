@@ -1,18 +1,19 @@
 /**
  * Static Earth for reduced-motion and no-WebGL contexts.
  *
- * Same object as the WebGL planet, drawn with SVG: a photographed-looking
- * ocean-and-continent globe with a soft terminator, city lights that come up as
- * the interface darkens, and a genuinely thin atmospheric limb — a hairline of
- * blurred light, never a painted blue disc or a ring around the planet.
+ * Same object as the WebGL planet, drawn with SVG: a stylised, geographically
+ * accurate orange-and-ivory globe — luminous ivory continents over warm orange
+ * oceans — with a soft terminator and a genuinely thin atmospheric limb, never
+ * a painted disc or a halo ring.
  *
  * It is timed by the very same CSS custom properties that <Environment />
  * writes to <html> every frame, so the fallback still performs the whole
- * daylight → golden hour → sunset → blue hour → night → deep space → sunrise
- * journey as the page scrolls. It just does it without a single shader.
+ * daylight → afternoon → golden hour → sunset → ember journey as the page
+ * scrolls. It just does it without a single shader. There is no blue NASA
+ * ocean and no black space band: the planet stays inside the brand family.
  */
 
-/** Deterministic city lights — a fixed seed keeps SSR and hydration identical. */
+/** Deterministic surface specks — a fixed seed keeps SSR and hydration identical. */
 const LIGHTS = (() => {
   let seed = 20261215;
   const rnd = () => {
@@ -39,20 +40,20 @@ export default function GlobeFallback() {
         <svg viewBox="0 0 600 600" className="h-full w-full">
           <defs>
             <radialGradient id="fb-earth" cx="34%" cy="28%" r="80%">
-              <stop offset="0%" stopColor="#a8d4f7" />
-              <stop offset="30%" stopColor="#4c86cf" />
-              <stop offset="64%" stopColor="#1f4a8c" />
-              <stop offset="100%" stopColor="#0a1c3d" />
+              <stop offset="0%" stopColor="#ffcf9e" />
+              <stop offset="30%" stopColor="#ff9243" />
+              <stop offset="64%" stopColor="#e5591f" />
+              <stop offset="100%" stopColor="#a52c12" />
             </radialGradient>
             <linearGradient id="fb-land" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#529263" />
-              <stop offset="100%" stopColor="#2b5a41" />
+              <stop offset="0%" stopColor="#fff8ef" />
+              <stop offset="100%" stopColor="#ffd8be" />
             </linearGradient>
-            {/* Soft terminator: shadow deepens away from the lit hemisphere. */}
+            {/* Soft terminator: the shaded limb deepens toward ember, never black. */}
             <radialGradient id="fb-night" cx="74%" cy="26%" r="92%">
-              <stop offset="0%" stopColor="#060b1e" stopOpacity="0.22" />
-              <stop offset="52%" stopColor="#04081a" stopOpacity="0.9" />
-              <stop offset="100%" stopColor="#02040c" stopOpacity="1" />
+              <stop offset="0%" stopColor="#7a2410" stopOpacity="0.24" />
+              <stop offset="52%" stopColor="#521509" stopOpacity="0.72" />
+              <stop offset="100%" stopColor="#3a0f06" stopOpacity="0.9" />
             </radialGradient>
             <filter id="fb-soft" x="-30%" y="-30%" width="160%" height="160%">
               <feGaussianBlur stdDeviation="2.4" />
@@ -80,11 +81,11 @@ export default function GlobeFallback() {
             clipPath="url(#fb-disc)"
             transform="translate(300 300) scale(0.8) translate(-450 -450)"
           >
-            {/* landmasses — no graticule: a grid would make the planet read as a
-                wireframe diagram rather than a photographed world. */}
+            {/* continents — ivory, no graticule: a grid would make the planet
+                read as a wireframe diagram rather than a world. */}
             <g
               fill="url(#fb-land)"
-              style={{ opacity: "calc(0.94 - var(--env-darkness, 0) * 0.6)" }}
+              style={{ opacity: "calc(0.96 - var(--env-darkness, 0) * 0.2)" }}
             >
               <path d="M300 300 q70 -40 140 -8 q60 28 40 96 q-18 60 -96 62 q-80 2 -100 -66 q-14 -52 16 -84z" />
               <path d="M470 210 q90 -20 150 34 q46 42 20 96 q-28 58 -110 44 q-70 -12 -78 -84 q-6 -60 18 -90z" />
@@ -93,20 +94,20 @@ export default function GlobeFallback() {
             </g>
           </g>
 
-          {/* night side */}
+          {/* shaded limb */}
           <circle
             cx="300"
             cy="300"
             r="240"
             fill="url(#fb-night)"
-            style={{ opacity: "var(--env-darkness, 0)" }}
+            style={{ opacity: "calc(var(--env-darkness, 0) * 0.8)" }}
           />
 
-          {/* city lights, clipped to the disc */}
+          {/* surface specks, clipped to the disc */}
           <g clipPath="url(#fb-disc)">
             <g
-              fill="#ffd7a0"
-              style={{ opacity: "calc(var(--env-darkness, 0) * 0.95)" }}
+              fill="#fff1de"
+              style={{ opacity: "calc(var(--env-darkness, 0) * 0.7)" }}
             >
               {LIGHTS.map(([x, y, r], i) => (
                 <circle key={i} cx={x} cy={y} r={r} />

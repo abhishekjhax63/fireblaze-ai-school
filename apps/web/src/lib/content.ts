@@ -15,6 +15,25 @@ export const HERO_PANEL = [
   { value: "3 Learning Centres", label: "Nagpur, Maharashtra" },
 ];
 
+/**
+ * The live information ticker.
+ *
+ * Every line is a verified statement drawn from the same sources as the rest of
+ * this file — the app's official feature set, the published centres and fees,
+ * and the documented event posters. No live event or deadline is invented; the
+ * one dated item below is printed on the supplied poster itself.
+ */
+export const TICKER: string[] = [
+  "Fireblaze Learn is live on Google Play — India's Skill Proof Network",
+  "Self-paced courses from ₹1,999",
+  "8 career programs across data science, AI and full stack development",
+  "Campus Ambassador applications are open inside the app",
+  "Hackathons and ideathons in the app — filter by city and mode",
+  "A free community of 10,000+ tech members",
+  "3 Nagpur centres: Mate Square, Nandanvan and Sadar",
+  "Guest session: Think Global, Start in Nagpur — 13 December 2026, Mate Square",
+];
+
 export const TRUST_STATS = [
   { value: 20000, suffix: "+", label: "Learners trained", note: "Since 2017" },
   { value: 350, suffix: "+", label: "Professionals upskilled", note: "Corporate training" },

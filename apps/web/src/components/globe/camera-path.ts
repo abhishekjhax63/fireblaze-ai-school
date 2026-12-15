@@ -25,20 +25,20 @@ export type Station = {
 
 export const STATIONS: Station[] = [
   //  r      theta    phi    fov   panX    panY
-  { r: 6.0, theta: -0.62, phi: 1.44, fov: 34, panX: 1.80, panY: -1.05 }, // 01 Hero — large, lower-right; left column stays clear
-  { r: 6.6, theta: -0.28, phi: 1.40, fov: 34, panX: 2.00, panY: -0.90 }, // 02 Trust stats — right, above the horizon
-  { r: 8.0, theta: 0.15, phi: 1.30, fov: 34, panX: 2.35, panY: 0.35 }, // 03 Ecosystem — recedes right
-  { r: 10.5, theta: 0.60, phi: 1.42, fov: 34, panX: -3.15, panY: 0.55 }, // 04 Programs — distant, left gutter
-  { r: 10.8, theta: 1.02, phi: 1.20, fov: 34, panX: -3.25, panY: -0.55 }, // 05 Journey — distant, lower-left
-  { r: 10.5, theta: 1.45, phi: 1.40, fov: 34, panX: 3.15, panY: -0.70 }, // 06 Fireblaze Learn — distant, right
-  { r: 10.0, theta: 1.88, phi: 1.26, fov: 34, panX: -3.00, panY: 0.45 }, // 07 Placements — left
-  { r: 10.8, theta: 2.28, phi: 1.46, fov: 34, panX: 3.25, panY: -0.25 }, // 08 CampusX — distant, right
-  { r: 9.4, theta: 2.66, phi: 1.32, fov: 34, panX: -2.80, panY: 0.40 }, // 09 Events — left
-  { r: 9.0, theta: 3.04, phi: 1.48, fov: 34, panX: 2.70, panY: 0.35 }, // 10 Partners — right
-  { r: 10.2, theta: 3.44, phi: 1.22, fov: 34, panX: -3.05, panY: -0.50 }, // 11 Self-Paced — lower-left
-  { r: 9.0, theta: 3.88, phi: 1.38, fov: 34, panX: 2.70, panY: -0.40 }, // 12 Stories — right
-  { r: 9.6, theta: 4.28, phi: 1.46, fov: 34, panX: -2.85, panY: -0.30 }, // 13 FAQ — its own column, left
-  { r: 6.8, theta: 4.66, phi: 1.58, fov: 36, panX: 0.0, panY: -1.20 }, // 14 Final CTA — centred on the horizon for the sunrise
+  { r: 2.3, theta: -0.55, phi: 1.52, fov: 38, panX: 0.0, panY: -1.35 }, // 01 Hero — centred, rising from the bottom of the frame behind the stats panel
+  { r: 2.9, theta: -0.20, phi: 1.42, fov: 38, panX: 0.74, panY: -0.20 }, // 02 About — enormous, hard to the right, right edge past the viewport
+  { r: 3.0, theta: 0.25, phi: 1.34, fov: 38, panX: -0.80, panY: 0.10 }, // 03 Ecosystem — rotates and crosses to the left
+  { r: 3.4, theta: 0.60, phi: 1.46, fov: 38, panX: -1.05, panY: 0.30 }, // 04 Programs — into the left gutter, cards occupy the right
+  { r: 4.6, theta: 1.02, phi: 1.26, fov: 38, panX: 1.20, panY: -0.35 }, // 05 Journey — recedes toward the right horizon
+  { r: 4.2, theta: 1.45, phi: 1.42, fov: 38, panX: 1.05, panY: 0.20 }, // 06 Fireblaze Learn — a supporting element on the right, phones lead
+  { r: 5.0, theta: 1.88, phi: 1.22, fov: 38, panX: -1.30, panY: -0.30 }, // 07 Placements — far into the background, left
+  { r: 3.0, theta: 2.30, phi: 1.40, fov: 38, panX: 1.10, panY: 0.10 }, // 08 CampusX — returns, larger, connections visible
+  { r: 4.4, theta: 2.70, phi: 1.30, fov: 38, panX: -1.15, panY: 0.25 }, // 09 Events — smaller, well to the left
+  { r: 4.6, theta: 3.05, phi: 1.46, fov: 38, panX: 1.25, panY: -0.20 }, // 10 Partners — distant, right
+  { r: 5.2, theta: 3.44, phi: 1.20, fov: 38, panX: -1.30, panY: -0.35 }, // 11 Self-Paced — far, lower-left
+  { r: 4.0, theta: 3.86, phi: 1.38, fov: 38, panX: 1.15, panY: -0.25 }, // 12 Stories — right
+  { r: 5.4, theta: 4.26, phi: 1.44, fov: 38, panX: -1.35, panY: 0.15 }, // 13 FAQ — its own column, far left
+  { r: 2.6, theta: 4.66, phi: 1.58, fov: 40, panX: 0.0, panY: -1.30 }, // 14 Final CTA — centred, sinking below the horizon
 ];
 
 /** Smoothstep in the 0..1 domain, used for station-to-station easing. */

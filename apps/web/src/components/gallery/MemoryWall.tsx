@@ -141,7 +141,7 @@ export function MemoryWall() {
       {/* ------------------------------------------------- full-screen gallery */}
       {open !== null && (
         <div
-          className="fixed inset-0 z-[120] flex flex-col bg-[rgba(6,8,14,0.82)] backdrop-blur-xl"
+          className="fixed inset-0 z-[120] flex flex-col bg-[rgba(42,18,8,0.82)] backdrop-blur-xl"
           role="dialog"
           aria-modal="true"
           aria-label="Photo gallery"
