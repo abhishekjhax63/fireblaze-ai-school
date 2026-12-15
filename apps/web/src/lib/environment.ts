@@ -30,16 +30,45 @@ type Stage = {
   warmth: number;
 };
 
-/** The journey. Daylight → golden hour → sunset → blue hour → midnight → sunrise. */
+/**
+ * The seven scroll bands the whole experience is choreographed against.
+ * Each boundary below is a keyframe, so a band is the span between two
+ * keyframes and every transition is a continuous interpolation, never a cut.
+ *
+ *   00–15%  daylight          15–30%  golden hour      30–45%  sunset
+ *   45–60%  blue hour         60–80%  night            80–95%  deep space
+ *   95–100% sunrise
+ */
+export const BANDS = [
+  { id: "daylight", label: "Daylight", from: 0.0 },
+  { id: "golden", label: "Golden hour", from: 0.15 },
+  { id: "sunset", label: "Sunset", from: 0.3 },
+  { id: "blue", label: "Blue hour", from: 0.45 },
+  { id: "night", label: "Night", from: 0.6 },
+  { id: "space", label: "Deep space", from: 0.8 },
+  { id: "sunrise", label: "Sunrise", from: 0.95 },
+] as const;
+
+export type BandId = (typeof BANDS)[number]["id"];
+
+/** The band a given scroll progress falls inside. */
+export function bandAt(progress: number) {
+  const p = clamp01(progress);
+  let i = 0;
+  for (let k = 0; k < BANDS.length; k++) if (p >= BANDS[k].from) i = k;
+  return BANDS[i];
+}
+
+/** The journey. Daylight → golden hour → sunset → blue hour → night → space → sunrise. */
 export const STAGES: Stage[] = [
   { p: 0.0, label: "Daylight", focus: 5, inner: [251, 253, 255], mid: [214, 232, 250], edge: [164, 202, 234], darkness: 0, warmth: 0 },
-  { p: 0.16, label: "Golden hour", focus: 11, inner: [255, 247, 235], mid: [255, 224, 187], edge: [239, 176, 127], darkness: 0.06, warmth: 0.6 },
-  { p: 0.32, label: "Sunset", focus: 21, inner: [255, 210, 160], mid: [238, 132, 82], edge: [78, 38, 72], darkness: 0.4, warmth: 1 },
-  { p: 0.5, label: "Blue hour", focus: 30, inner: [142, 166, 214], mid: [51, 72, 127], edge: [13, 19, 48], darkness: 1, warmth: 0.22 },
-  { p: 0.66, label: "Midnight", focus: 40, inner: [26, 38, 72], mid: [8, 13, 31], edge: [3, 5, 13], darkness: 1, warmth: 0 },
-  { p: 0.82, label: "Deep night", focus: 46, inner: [11, 17, 48], mid: [4, 6, 15], edge: [1, 2, 4], darkness: 1, warmth: 0 },
-  { p: 0.93, label: "Pre-dawn", focus: 60, inner: [36, 31, 58], mid: [13, 11, 24], edge: [4, 3, 8], darkness: 1, warmth: 0.12 },
-  { p: 1.0, label: "Sunrise", focus: 76, inner: [255, 215, 156], mid: [169, 78, 60], edge: [21, 13, 28], darkness: 0.85, warmth: 0.9 },
+  { p: 0.15, label: "Golden hour", focus: 10, inner: [255, 246, 232], mid: [252, 220, 180], edge: [232, 166, 116], darkness: 0.05, warmth: 0.55 },
+  { p: 0.3, label: "Sunset", focus: 20, inner: [255, 214, 166], mid: [233, 126, 84], edge: [86, 42, 88], darkness: 0.38, warmth: 0.95 },
+  { p: 0.45, label: "Blue hour", focus: 30, inner: [148, 166, 214], mid: [54, 66, 128], edge: [17, 18, 52], darkness: 0.92, warmth: 0.26 },
+  { p: 0.6, label: "Night", focus: 35, inner: [30, 40, 78], mid: [9, 13, 32], edge: [3, 4, 11], darkness: 1, warmth: 0.04 },
+  { p: 0.8, label: "Deep space", focus: 43, inner: [9, 14, 40], mid: [3, 5, 13], edge: [1, 1, 3], darkness: 1, warmth: 0 },
+  { p: 0.95, label: "Pre-dawn", focus: 52, inner: [24, 18, 40], mid: [9, 6, 18], edge: [3, 2, 6], darkness: 1, warmth: 0.16 },
+  { p: 1.0, label: "Sunrise", focus: 74, inner: [255, 218, 162], mid: [175, 84, 62], edge: [26, 16, 30], darkness: 0.82, warmth: 0.9 },
 ];
 
 /** Interface tokens at full daylight and at midnight; everything between is a lerp. */
@@ -67,6 +96,10 @@ const DARK = {
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+const smoothstep = (edge0: number, edge1: number, x: number) => {
+  const t = clamp01((x - edge0) / Math.max(1e-6, edge1 - edge0));
+  return t * t * (3 - 2 * t);
+};
 
 const mixRGB = (a: RGB, b: RGB, t: number): RGB => [
   lerp(a[0], b[0], t),
@@ -119,14 +152,23 @@ export function sampleEnvironment(progress: number): EnvState {
   const darkness = lerp(a.darkness, b.darkness, t);
   const warmth = lerp(a.warmth, b.warmth, t);
 
-  const text = mixRGB(LIGHT.text, DARK.text, darkness);
-  const ink = mixRGB(LIGHT.ink, DARK.ink, darkness);
-  const textSoft = mixRGBA(LIGHT.textSoft, DARK.textSoft, darkness);
+  // "Tone" is how dark the rendered page actually reads. The raw darkness
+  // scalar is still low at sunset, when the sky is a bright peach wash, so
+  // type and accents ride a steeper curve instead: dark text stays dark through
+  // golden hour and sunset, and only inverts once the sky itself has gone
+  // (blue hour onward). Without this, secondary text lands mid-grey on a warm
+  // mid-tone glass at exactly the point the journey is most cinematic, and
+  // contrast falls below WCAG AA.
+  const tone = smoothstep(0.3, 0.72, darkness);
+
+  const text = mixRGB(LIGHT.text, DARK.text, tone);
+  const ink = mixRGB(LIGHT.ink, DARK.ink, tone);
+  const textSoft = mixRGBA(LIGHT.textSoft, DARK.textSoft, tone);
   const surface = mixRGBA(LIGHT.surface, DARK.surface, darkness);
   const glassBorder = mixRGBA(LIGHT.glassBorder, DARK.glassBorder, darkness);
   const glassHi = mixRGBA(LIGHT.glassHi, DARK.glassHi, darkness);
-  const line = mixRGBA(LIGHT.line, DARK.line, darkness);
-  const accent = mixRGB(LIGHT.accent, DARK.accent, darkness);
+  const line = mixRGBA(LIGHT.line, DARK.line, tone);
+  const accent = mixRGB(LIGHT.accent, DARK.accent, tone);
 
   return {
     label: b.label,
@@ -146,5 +188,80 @@ export function sampleEnvironment(progress: number): EnvState {
       "--env-darkness": darkness.toFixed(3),
       "--env-warmth": warmth.toFixed(3),
     },
+  };
+}
+
+/* --------------------------------------------------------------------------
+   Planet lighting
+   --------------------------------------------------------------------------
+   The interface timeline above and the planet's own lighting are sampled from
+   the same scroll progress, so the glass, the sky and the Earth can never
+   disagree about what time of day it is.
+   -------------------------------------------------------------------------- */
+
+type EarthKey = {
+  p: number;
+  /** Fraction of one solar revolution around the planet. 0 = fully lit from the
+   *  viewer's side, 0.5 = fully dark, 1 = lit again (the sunrise). */
+  sweep: number;
+  warm: number;
+  night: number;
+  stars: number;
+  atmo: RGB;
+  rim: number;
+};
+
+const EARTH_KEYS: EarthKey[] = [
+  { p: 0.0, sweep: 0.0, warm: 0.0, night: 0.0, stars: 0.0, atmo: [77, 142, 222], rim: 1.0 },
+  { p: 0.15, sweep: 0.06, warm: 0.55, night: 0.0, stars: 0.0, atmo: [104, 150, 224], rim: 1.0 },
+  { p: 0.3, sweep: 0.17, warm: 0.95, night: 0.15, stars: 0.0, atmo: [156, 130, 208], rim: 1.15 },
+  { p: 0.45, sweep: 0.31, warm: 0.26, night: 0.65, stars: 0.35, atmo: [92, 88, 176], rim: 0.95 },
+  { p: 0.6, sweep: 0.45, warm: 0.05, night: 1.0, stars: 0.85, atmo: [48, 60, 126], rim: 0.75 },
+  { p: 0.8, sweep: 0.5, warm: 0.0, night: 1.0, stars: 1.0, atmo: [34, 44, 102], rim: 0.65 },
+  { p: 0.88, sweep: 0.515, warm: 0.16, night: 1.0, stars: 1.0, atmo: [66, 50, 96], rim: 0.65 },
+  { p: 0.95, sweep: 0.53, warm: 0.24, night: 0.92, stars: 0.88, atmo: [104, 64, 88], rim: 0.8 },
+  { p: 1.0, sweep: 1.0, warm: 1.0, night: 0.0, stars: 0.22, atmo: [190, 126, 108], rim: 1.3 },
+];
+
+export type EarthState = {
+  /** Fraction of one solar revolution: 0 fully lit → 0.5 fully dark → 1 lit. */
+  sweep: number;
+  /** Warmth of the sunlight, 0..1. */
+  warm: number;
+  /** Strength of the night side and its city lights, 0..1. */
+  night: number;
+  /** Star-field opacity, 0..1. */
+  stars: number;
+  /** Atmospheric limb colour (0..255 sRGB). */
+  atmo: RGB;
+  /** Atmospheric limb intensity multiplier. */
+  rim: number;
+};
+
+/** Sample the planet's lighting for a scroll progress. Continuous and reversible. */
+export function sampleEarth(progress: number): EarthState {
+  const p = clamp01(progress);
+
+  let i = 0;
+  for (let k = 0; k < EARTH_KEYS.length - 1; k++) {
+    if (p >= EARTH_KEYS[k].p && p <= EARTH_KEYS[k + 1].p) {
+      i = k;
+      break;
+    }
+    if (p > EARTH_KEYS[EARTH_KEYS.length - 1].p) i = EARTH_KEYS.length - 2;
+  }
+
+  const a = EARTH_KEYS[i];
+  const b = EARTH_KEYS[i + 1];
+  const span = Math.max(1e-6, b.p - a.p);
+  const t = clamp01((p - a.p) / span);
+
+  return {
+    sweep: lerp(a.sweep, b.sweep, t),
+    warm: lerp(a.warm, b.warm, t),
+    night: lerp(a.night, b.night, t),
+    stars: lerp(a.stars, b.stars, t),
+    atmo: mixRGB(a.atmo, b.atmo, t),
+    rim: lerp(a.rim, b.rim, t),
   };
 }

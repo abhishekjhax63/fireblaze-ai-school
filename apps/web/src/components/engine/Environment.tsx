@@ -36,16 +36,34 @@ export default function Environment() {
     };
     raf = requestAnimationFrame(tick);
 
-    /* Pointer-reactive surface lighting for the liquid glass. */
+    /* Pointer-reactive surface lighting for the liquid glass: the specular
+       origin (--mx/--my) and the normalised offset (--mxn/--myn) that the 3D
+       card tilt is computed from, so no surface needs its own listener. */
+    let current: HTMLElement | null = null;
+
     const onMove = (event: PointerEvent) => {
       const target = event.target as Element | null;
       const el = target?.closest?.(
         ".glass, .glass-deep, .glass-soft",
       ) as HTMLElement | null;
+
+      if (el !== current) {
+        if (current) {
+          current.style.setProperty("--mxn", "0");
+          current.style.setProperty("--myn", "0");
+        }
+        current = el;
+      }
       if (!el) return;
+
       const r = el.getBoundingClientRect();
-      el.style.setProperty("--mx", `${((event.clientX - r.left) / r.width) * 100}%`);
-      el.style.setProperty("--my", `${((event.clientY - r.top) / r.height) * 100}%`);
+      if (!r.width || !r.height) return;
+      const x = (event.clientX - r.left) / r.width;
+      const y = (event.clientY - r.top) / r.height;
+      el.style.setProperty("--mx", `${x * 100}%`);
+      el.style.setProperty("--my", `${y * 100}%`);
+      el.style.setProperty("--mxn", (x * 2 - 1).toFixed(3));
+      el.style.setProperty("--myn", (y * 2 - 1).toFixed(3));
     };
     document.addEventListener("pointermove", onMove, { passive: true });
 

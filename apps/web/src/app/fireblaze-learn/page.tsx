@@ -4,7 +4,6 @@ import { PageHero } from "@/components/sections/PageHero";
 import { SectionShell } from "@/components/sections/SectionShell";
 import { AppScreens } from "@/components/learn/AppScreens";
 import { MagneticButton } from "@/components/ui/MagneticButton";
-import { SmartImage } from "@/components/ui/SmartImage";
 import { BRAND } from "@/lib/brand";
 import { APP } from "@/lib/content";
 
@@ -38,12 +37,6 @@ export default function FireblazeLearnPage() {
           ))}
         </div>
         <div className="mt-8 flex flex-wrap items-center gap-6">
-          <SmartImage
-            assetKey="appQr"
-            className="w-[112px] shrink-0 rounded-[var(--radius-md)] border border-[var(--env-line)]"
-            sizes="112px"
-            compact
-          />
           <MagneticButton href={BRAND.playStore} variant="fire" size="lg">
             <Download className="h-4 w-4" strokeWidth={1.75} />
             Get it on Google Play

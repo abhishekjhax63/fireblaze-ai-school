@@ -5,10 +5,9 @@ import { SectionHead, SectionShell } from "./SectionShell";
  * 12 — Real photography.
  *
  * A floating memory wall of genuine Fireblaze photographs — classroom
- * batches, events, workshops, campus sessions. Nothing is fabricated: every
- * frame resolves through <SmartImage />, so a slot with no supplied file shows
- * an honest placeholder naming the exact asset required, and each tile expands
- * into a full-screen gallery.
+ * batches, events, workshops, campus sessions. Nothing is fabricated: only
+ * frames with a real supplied file are shown, each expanding into a
+ * full-screen gallery.
  */
 export function Stories() {
   return (

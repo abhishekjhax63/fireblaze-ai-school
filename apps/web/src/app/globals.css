@@ -344,6 +344,71 @@ html.lenis body {
 }
 
 /* --------------------------------------------------------------------------
+   Cursor-responsive 3D tilt — for interactive glass cards.
+   --mxn / --myn are the pointer position inside the element, normalised to
+   -1..1 and written by Environment.tsx. The whole transform is declared in one
+   place so it never fights a utility class, and it is GPU-only.
+   -------------------------------------------------------------------------- */
+.tilt {
+  transform: perspective(1200px) rotateX(calc(var(--myn, 0) * -3.2deg))
+    rotateY(calc(var(--mxn, 0) * 3.2deg)) translate3d(0, calc(var(--myn, 0) * -3px), 0);
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition: transform 520ms var(--ease-cine);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tilt {
+    transform: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Animated gradient edge — a slow orbiting hairline for featured surfaces.
+   Drawn as a masked conic gradient so it reads as light on the glass edge
+   rather than a coloured border.
+   -------------------------------------------------------------------------- */
+@keyframes fb-edge-orbit {
+  to {
+    --fb-edge-angle: 360deg;
+  }
+}
+
+.edge-live {
+  position: relative;
+}
+.edge-live::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--fb-edge-angle, 0deg),
+    transparent 0deg,
+    color-mix(in oklab, var(--env-accent) 82%, transparent) 62deg,
+    transparent 128deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: fb-edge-orbit 7.5s linear infinite;
+}
+
+@property --fb-edge-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/* --------------------------------------------------------------------------
    Typography
    -------------------------------------------------------------------------- */
 .label {

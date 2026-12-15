@@ -92,7 +92,7 @@ function RevealEarth({ anim }: { anim: RefObject<LoaderAnim> }) {
     if (atmo.current) {
       atmo.current.visible = reveal > 0.01;
       atmo.current.rotation.y += delta * 0.045;
-      (atmo.current.material as THREE.MeshBasicMaterial).opacity = reveal * 0.55;
+      (atmo.current.material as THREE.MeshBasicMaterial).opacity = reveal * 0.45;
     }
   });
 
@@ -110,7 +110,7 @@ function RevealEarth({ anim }: { anim: RefObject<LoaderAnim> }) {
         />
       </mesh>
       {/* atmospheric limb — a soft blue halo at the daylight edge */}
-      <mesh ref={atmo} scale={1.045}>
+      <mesh ref={atmo} scale={1.012}>
         <sphereGeometry args={[5, 48, 48]} />
         <meshBasicMaterial
           color="#5ba7ff"
@@ -122,6 +122,186 @@ function RevealEarth({ anim }: { anim: RefObject<LoaderAnim> }) {
         />
       </mesh>
     </group>
+  );
+}
+
+/* ------------------------------------------------------------- particles */
+
+const particleVertex = /* glsl */ `
+  attribute vec3 aStart;
+  attribute vec3 aTarget;
+  attribute float aDelay;
+  attribute float aSize;
+  attribute float aSeed;
+
+  uniform float uProgress;
+  uniform float uOpacity;
+  uniform float uPixelRatio;
+  uniform float uTime;
+
+  varying float vAlpha;
+
+  void main() {
+    // Each ember has its own arrival window, so the mark condenses out of the
+    // cloud rather than snapping into place.
+    float p = clamp((uProgress - aDelay * 0.45) / (1.0 - aDelay * 0.45), 0.0, 1.0);
+    float e = 1.0 - pow(1.0 - p, 3.0);
+
+    vec3 pos = mix(aStart, aTarget, e);
+
+    // A residual drift while the ember is still in flight.
+    float flight = 1.0 - e;
+    pos.x += sin(uTime * 1.6 + aSeed * 6.283) * 0.3 * flight;
+    pos.y += cos(uTime * 1.25 + aSeed * 6.283) * 0.3 * flight;
+    pos.z += sin(uTime * 0.9 + aSeed * 3.1) * 0.22 * flight;
+
+    vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+    gl_Position = projectionMatrix * mv;
+    gl_PointSize = aSize * uPixelRatio * (34.0 / max(0.001, -mv.z));
+    vAlpha = uOpacity * (0.18 + 0.82 * e);
+  }
+`;
+
+const particleFragment = /* glsl */ `
+  varying float vAlpha;
+
+  void main() {
+    vec2 c = gl_PointCoord - 0.5;
+    float r = length(c);
+    if (r > 0.5) discard;
+    float core = smoothstep(0.5, 0.0, r);
+    vec3 col = mix(vec3(1.0, 0.34, 0.1), vec3(1.0, 0.88, 0.7), core * core);
+    gl_FragColor = vec4(pow(col, vec3(0.4545)), core * core * vAlpha);
+  }
+`;
+
+/**
+ * Stage 1 → 2 · the ember cloud.
+ *
+ * Thousands of tiny orange points start scattered through the dark, drift, and
+ * condense into the exact geometry of the supplied Fireblaze mark. The mark's
+ * own extruded segments then resolve out of the same space, so the logo is
+ * literally assembled from the particles rather than faded in beside them.
+ */
+function Particles({
+  anim,
+  segs,
+  count,
+}: {
+  anim: RefObject<LoaderAnim>;
+  segs: { x: number; y: number; w: number; h: number }[];
+  count: number;
+}) {
+  const points = useRef<THREE.Points>(null);
+
+  const geometry = useMemo(() => {
+    let seed = 9781;
+    const rnd = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+
+    // Pick a segment in proportion to its area, so dense parts of the mark get
+    // proportionally more embers.
+    const areas = segs.map((s) => s.w * s.h);
+    const total = areas.reduce((a, b) => a + b, 0) || 1;
+    const cum: number[] = [];
+    let acc = 0;
+    for (const a of areas) cum.push((acc += a / total));
+
+    const position = new Float32Array(count * 3);
+    const aStart = new Float32Array(count * 3);
+    const aTarget = new Float32Array(count * 3);
+    const aDelay = new Float32Array(count);
+    const aSize = new Float32Array(count);
+    const aSeed = new Float32Array(count);
+
+    for (let i = 0; i < count; i++) {
+      const r = rnd();
+      let si = 0;
+      while (si < cum.length - 1 && r > cum[si]) si++;
+      const s = segs[si];
+
+      aTarget[i * 3] = (s.x + rnd() * s.w) * U;
+      aTarget[i * 3 + 1] = -(s.y + rnd() * s.h) * U;
+      aTarget[i * 3 + 2] = (rnd() - 0.5) * DEPTH;
+
+      const u = rnd() * 2 - 1;
+      const th = rnd() * Math.PI * 2;
+      const rr = 6 + rnd() * 5.5;
+      const sq = Math.sqrt(Math.max(0, 1 - u * u));
+      aStart[i * 3] = rr * sq * Math.cos(th);
+      aStart[i * 3 + 1] = rr * u * 0.72;
+      aStart[i * 3 + 2] = -3 - rnd() * 9;
+
+      position[i * 3] = aStart[i * 3];
+      position[i * 3 + 1] = aStart[i * 3 + 1];
+      position[i * 3 + 2] = aStart[i * 3 + 2];
+
+      aDelay[i] = rnd();
+      aSize[i] = 0.5 + rnd() * 1.7;
+      aSeed[i] = rnd();
+    }
+
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(position, 3));
+    g.setAttribute("aStart", new THREE.BufferAttribute(aStart, 3));
+    g.setAttribute("aTarget", new THREE.BufferAttribute(aTarget, 3));
+    g.setAttribute("aDelay", new THREE.BufferAttribute(aDelay, 1));
+    g.setAttribute("aSize", new THREE.BufferAttribute(aSize, 1));
+    g.setAttribute("aSeed", new THREE.BufferAttribute(aSeed, 1));
+    return g;
+  }, [segs, count]);
+
+  useEffect(() => () => geometry.dispose(), [geometry]);
+
+  const uniforms = useMemo(
+    () => ({
+      uProgress: { value: 0 },
+      uOpacity: { value: 0 },
+      uPixelRatio: { value: 1 },
+      uTime: { value: 0 },
+    }),
+    [],
+  );
+
+  const material = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: particleVertex,
+        fragmentShader: particleFragment,
+        uniforms,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    [uniforms],
+  );
+
+  useEffect(() => () => material.dispose(), [material]);
+
+  const { gl } = useThree();
+
+  useFrame((state) => {
+    const a = anim.current;
+    if (!a) return;
+    uniforms.uTime.value = state.clock.elapsedTime;
+    uniforms.uPixelRatio.value = gl.getPixelRatio();
+    uniforms.uProgress.value = a.assembly;
+    // Hand over to the solid mark, then dissolve with it through the portal.
+    const handover = clamp01((a.assembly - 0.72) / 0.28);
+    const dissolve = 1 - clamp01((a.portal - 0.4) / 0.6);
+    uniforms.uOpacity.value = clamp01(a.ignition * 1.5) * (1 - handover * 0.62) * dissolve;
+    if (points.current) points.current.visible = uniforms.uOpacity.value > 0.002;
+  });
+
+  return (
+    <points
+      ref={points}
+      geometry={geometry}
+      material={material}
+      frustumCulled={false}
+    />
   );
 }
 
@@ -287,6 +467,9 @@ export default function FragmentLogo({ anim }: { anim: RefObject<LoaderAnim> }) 
       </mesh>
 
       <group ref={group}>
+        {/* Stage 1 → 2 — the ember cloud the mark condenses out of */}
+        <Particles anim={anim} segs={segs} count={2600} />
+
         {segs.map((seg, i) => (
           <mesh
             key={i}

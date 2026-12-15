@@ -5,9 +5,8 @@
  * be swapped by dropping a file into `public/assets/<folder>/` and updating one
  * `src` value here.
  *
- * No real photographs have been supplied yet. Any slot whose `src` is `null`
- * renders a <Placeholder /> that states the exact file it is waiting for —
- * nothing is faked with stock imagery or AI-generated people.
+ * Any slot whose `src` is `null` is simply not rendered — nothing is faked
+ * with stock imagery or AI-generated people.
  *
  * Required folders (mirrors the requested structure):
  *   public/assets/brand/  founder/  team/  students/  events/
@@ -64,13 +63,14 @@ export const ASSETS = {
   /* --------------------------------------------------------------- events */
   techLeague: slot("techLeague", "events", "tech-league-demo-day.webp", "Fireblaze Tech League demo day", "16 / 9"),
   hackathon: slot("hackathon", "events", "hackathon-teams.webp", "Hackathon teams building", "3 / 2"),
-  workshop: slot("workshop", "events", "workshop-session.webp", "Free workshop or demo class in progress", "3 / 2"),
-  guestLecture: slot("guestLecture", "events", "guest-lecture.webp", "Industry talk or guest lecture", "3 / 2"),
+  workshop: slot("workshop", "events", "workshop-ai-systems-business.webp", "Event poster — AI Systems to Run and Scale a Business", "1280 / 1400", "/assets/events/workshop-ai-systems-business.webp"),
+  guestLecture: slot("guestLecture", "events", "guest-session-think-global.webp", "Event poster — Think Global, Start in Nagpur", "1080 / 1350", "/assets/events/guest-session-think-global.webp"),
   awardCeremony: slot("awardCeremony", "events", "award-ceremony.webp", "Award ceremony or felicitation", "3 / 2"),
   campusSession: slot("campusSession", "events", "campus-session.webp", "Campus session at a partner college", "3 / 2"),
+  mouSigning: slot("mouSigning", "events", "mou-vidarbha-global-foundation.webp", "Partnership / MoU signing ceremony, Nagpur", "1280 / 574", "/assets/events/mou-vidarbha-global-foundation.webp"),
 
   /* ----------------------------------------------------------- classrooms */
-  classroomA: slot("classroomA", "classrooms", "classroom-01.webp", "Classroom batch in session", "3 / 2"),
+  classroomA: slot("classroomA", "classrooms", "classroom-batch-nagpur.webp", "Classroom batch certificate presentation, Nagpur", "4 / 3", "/assets/classrooms/classroom-batch-nagpur.webp"),
   classroomB: slot("classroomB", "classrooms", "classroom-02.webp", "Mentor reviewing student work", "2 / 3"),
   classroomC: slot("classroomC", "classrooms", "classroom-03.webp", "Project demo or presentation", "4 / 3"),
 
@@ -83,7 +83,7 @@ export const ASSETS = {
   programPgp: slot("programPgp", "programs", "pgp-data-science-analytics.webp", "PGP in Data Science & Analytics with GenAI", "16 / 10"),
   programFullStack: slot("programFullStack", "programs", "ai-full-stack-development.webp", "AI-Powered Full Stack Development", "16 / 10"),
   programAnalytics: slot("programAnalytics", "programs", "ai-data-analytics.webp", "Professional Certification in AI-Powered Data Analytics", "16 / 10"),
-  programDataScience: slot("programDataScience", "programs", "ai-data-science.webp", "Professional Certification in AI-Powered Data Science", "16 / 10"),
+  programDataScience: slot("programDataScience", "programs", "ai-powered-data-science.webp", "AI-Powered Data Science programme", "1254 / 1241", "/assets/programs/ai-powered-data-science.webp"),
   programForwardDeployed: slot("programForwardDeployed", "programs", "forward-deployment.webp", "Applied AI Forward Deployment Engineering", "16 / 10"),
   programMarketing: slot("programMarketing", "programs", "ai-marketing-pro.webp", "AI Marketing Pro", "16 / 10"),
 

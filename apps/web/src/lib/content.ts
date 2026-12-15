@@ -3,9 +3,11 @@
  *
  * Everything in this file is sourced from fireblazeaischool.in (homepage,
  * about, courses, self-paced, fireblaze-learn, contact). Nothing here is
- * invented. Where an item cannot be verified it is marked explicitly so the UI
- * can render an honest placeholder instead of a fabricated figure.
+ * invented. Where an item cannot be verified it is omitted rather than
+ * rendered as a fabricated figure.
  */
+
+import type { AssetKey } from "@/lib/assets";
 
 export const HERO_PANEL = [
   { value: "Since 2017", label: "Teaching in Nagpur" },
@@ -266,6 +268,37 @@ export const INDUSTRY_TALKS = [
   },
 ];
 export const INDUSTRY_TALKS_COUNT = 13;
+
+/**
+ * Sessions documented by the supplied event posters. Every field below is
+ * printed on the poster itself — no attendees, outcomes, statistics,
+ * testimonials or quotes are invented.
+ */
+export const POSTER_EVENTS: {
+  title: string;
+  kind: string;
+  speaker: string;
+  speakerRole: string;
+  meta: string;
+  poster: AssetKey;
+}[] = [
+  {
+    kind: "Guest session",
+    title: "Think Global, Start in Nagpur — Careers in the Age of AI",
+    speaker: "Ashish Bhambhani",
+    speakerRole: "Google · Zurich, Switzerland",
+    meta: "13 December 2026 · Fireblaze, Mate Square, Nagpur",
+    poster: "guestLecture",
+  },
+  {
+    kind: "Workshop · Powered by TiE Nagpur",
+    title: "AI Systems to Run and Scale a Business",
+    speaker: "Shivam Khandelwal",
+    speakerRole: "Powered by TiE Nagpur",
+    meta: "Saturday 21 November · 2:00–3:30 pm · Fireblaze AI School, Mate Square, Nagpur",
+    poster: "workshop",
+  },
+];
 
 export const COLLEGE_PARTNERS = [
   "KDK College of Engineering",

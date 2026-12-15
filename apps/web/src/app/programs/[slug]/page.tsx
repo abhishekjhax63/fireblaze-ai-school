@@ -6,8 +6,19 @@ import { ProgramCard } from "@/components/programs/ProgramCard";
 import { PageHero } from "@/components/sections/PageHero";
 import { SectionShell } from "@/components/sections/SectionShell";
 import { MagneticButton } from "@/components/ui/MagneticButton";
+import { SmartImage } from "@/components/ui/SmartImage";
+import type { AssetKey } from "@/lib/assets";
 import { PROGRAMS, SYLLABUS_NOTE, getProgram } from "@/lib/programs";
 import { CONTACT } from "@/lib/site";
+
+/**
+ * Printed posters only exist for the programs that actually have one. Slugs
+ * absent from this map simply render without a poster rather than showing an
+ * empty frame.
+ */
+const PROGRAM_POSTERS: Record<string, AssetKey> = {
+  "ai-data-science": "programDataScience",
+};
 
 export function generateStaticParams() {
   return PROGRAMS.map((p) => ({ slug: p.slug }));
@@ -49,6 +60,8 @@ export default async function ProgramPage({
     ...(program.feeList ? [{ k: "List price", v: program.feeList }] : []),
     ...(program.salaryBand ? [{ k: "Outcome band", v: program.salaryBand }] : []),
   ];
+
+  const posterKey = PROGRAM_POSTERS[program.slug];
 
   return (
     <main>
@@ -140,7 +153,17 @@ export default async function ProgramPage({
           </div>
 
           {/* Facts rail */}
-          <aside className="lg:sticky lg:top-28">
+          <aside className="space-y-6 lg:sticky lg:top-28">
+            {posterKey && (
+              <div className="glass tilt overflow-hidden rounded-[var(--radius-lg)] p-2.5">
+                <SmartImage
+                  assetKey={posterKey}
+                  className="rounded-[calc(var(--radius-lg)-10px)]"
+                  sizes="(min-width: 1024px) 420px, 100vw"
+                />
+              </div>
+            )}
+
             <div className="glass rounded-[var(--radius-lg)] p-7">
               <p className="label">At a glance</p>
               <dl className="mt-6 divide-y divide-[var(--env-line)]">

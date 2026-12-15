@@ -22,7 +22,13 @@ export function ProgramCard({
       href={`/programs/${program.slug}`}
       className={cn("group block h-full", className)}
     >
-      <GlassCard depth className="relative flex h-full flex-col p-7">
+      <GlassCard
+        tilt
+        className={cn(
+          "relative flex h-full flex-col p-7",
+          featured && "edge-live",
+        )}
+      >
         {featured && (
           <span className="absolute inset-x-7 top-0 h-px bg-gradient-to-r from-fire via-molten to-transparent" />
         )}

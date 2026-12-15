@@ -8,6 +8,48 @@ const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 /**
+ * The ember cloud, in 2D.
+ *
+ * The same idea as the WebGL loader's particle stage — points scattered through
+ * the dark condensing into the exact geometry of the Fireblaze mark — rendered
+ * as 130 SVG circles so a low-power phone still gets the real opening sequence
+ * instead of a fade.
+ */
+const PARTICLES = (() => {
+  let seed = 9781;
+  const rnd = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+
+  const areas = F_SEGMENTS.map((s) => s.w * s.h);
+  const total = areas.reduce((a, b) => a + b, 0) || 1;
+  const cum: number[] = [];
+  let acc = 0;
+  for (const a of areas) cum.push((acc += a / total));
+
+  const out: { sx: number; sy: number; tx: number; ty: number; r: number; d: number }[] = [];
+  for (let i = 0; i < 130; i++) {
+    const pick = rnd();
+    let si = 0;
+    while (si < cum.length - 1 && pick > cum[si]) si++;
+    const s = F_SEGMENTS[si];
+
+    const ang = rnd() * Math.PI * 2;
+    const rad = 70 + rnd() * 90;
+    out.push({
+      sx: LOGO_BOX / 2 + Math.cos(ang) * rad,
+      sy: LOGO_BOX / 2 + Math.sin(ang) * rad,
+      tx: s.x + rnd() * s.w,
+      ty: s.y + rnd() * s.h,
+      r: 0.5 + rnd() * 1.3,
+      d: rnd(),
+    });
+  }
+  return out;
+})();
+
+/**
  * Lightweight variant of the intro for low-power devices: the exact same
  * assembly choreography, drawn with SVG transforms instead of a WebGL scene.
  * Same visual identity, a fraction of the cost.
@@ -21,6 +63,7 @@ export default function LogoAssembly2D({
   const rects = useRef<(SVGRectElement | null)[]>([]);
   const glowRef = useRef<SVGCircleElement | null>(null);
   const sweepRef = useRef<SVGRectElement | null>(null);
+  const dots = useRef<(SVGCircleElement | null)[]>([]);
 
   useEffect(() => {
     let raf = 0;
@@ -74,6 +117,22 @@ export default function LogoAssembly2D({
           );
         }
 
+        /* the ember cloud condensing into the mark */
+        const handover = clamp01((a.assembly - 0.72) / 0.28);
+        const dissolve = 1 - clamp01((a.portal - 0.4) / 0.6);
+        const cloud =
+          clamp01(a.ignition * 1.5) * (1 - handover * 0.62) * dissolve;
+
+        PARTICLES.forEach((pt, i) => {
+          const el = dots.current[i];
+          if (!el) return;
+          const p = clamp01((a.assembly - pt.d * 0.45) / (1 - pt.d * 0.45));
+          const e = easeOutCubic(p);
+          el.setAttribute("cx", String(pt.sx + (pt.tx - pt.sx) * e));
+          el.setAttribute("cy", String(pt.sy + (pt.ty - pt.sy) * e));
+          el.style.opacity = String(cloud * (0.18 + 0.82 * e));
+        });
+
         if (groupRef.current) {
           const portal = a.portal;
           const k = 1 + Math.pow(portal, 2.2) * 26;
@@ -107,11 +166,29 @@ export default function LogoAssembly2D({
           <stop offset="0%" stopColor="#fff5ee" />
           <stop offset="100%" stopColor="#ffd5bc" />
         </linearGradient>
+        <filter id="fb-dotblur" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="1.1" />
+        </filter>
       </defs>
 
       <circle ref={glowRef} cx="60" cy="60" r="0.001" fill="url(#fb-ignite)" />
 
       <g ref={groupRef}>
+        <g filter="url(#fb-dotblur)">
+          {PARTICLES.map((pt, i) => (
+            <circle
+              key={i}
+              ref={(el) => {
+                dots.current[i] = el;
+              }}
+              cx={pt.sx}
+              cy={pt.sy}
+              r={pt.r}
+              fill="#ff852b"
+              opacity={0}
+            />
+          ))}
+        </g>
         {F_SEGMENTS.map((s, i) => (
           <rect
             key={i}

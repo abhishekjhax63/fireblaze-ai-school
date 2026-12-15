@@ -93,8 +93,8 @@ export const earthFragment = /* glsl */ `
 
     // City lights: real night-lights map, only ever on the dark side.
     float night = 1.0 - day;
-    float cityLights = smoothstep(0.05, 0.5, lights) * night * uNightMix;
-    col += vec3(1.0, 0.86, 0.62) * cityLights * 0.85;
+    float cityLights = smoothstep(0.04, 0.42, lights) * night * uNightMix;
+    col += vec3(1.0, 0.86, 0.62) * cityLights * 1.05;
 
     // Fresnel rim — cool blue in daylight, warming toward the terminator.
     float fres = pow(1.0 - max(dot(normalize(vNormalW), viewDir), 0.0), 3.4);
@@ -158,13 +158,20 @@ export const atmoFragment = /* glsl */ `
   void main() {
     vec3 n = normalize(vNormalW);
     vec3 viewDir = normalize(cameraPosition - vPosW);
-    float fres = pow(1.0 - abs(dot(n, viewDir)), 3.4);
 
-    // The limb burns brightest where it faces the sun.
-    float lit = smoothstep(-0.7, 0.85, dot(n, normalize(uSun)));
-    float alpha = fres * uIntensity * (0.2 + 1.0 * lit);
+    // A tight scattering limb. The shell sits 2% above the surface, so this
+    // curve is what decides whether the atmosphere reads as a hairline of
+    // refracted air or as a painted blue ring around the planet.
+    float fres = pow(1.0 - abs(dot(n, viewDir)), 5.5);
+    if (fres < 0.0025) discard;
 
-    gl_FragColor = vec4(uColor * (0.45 + 0.75 * lit), alpha);
+    // Brightest where the limb faces the sun, extinguished past the terminator.
+    float lit = smoothstep(-0.5, 0.9, dot(n, normalize(uSun)));
+    float alpha = fres * uIntensity * (0.06 + 1.0 * lit);
+    if (alpha < 0.002) discard;
+
+    vec3 c = uColor * (0.5 + 0.65 * lit);
+    gl_FragColor = vec4(pow(max(c, 0.0), vec3(0.4545)), alpha);
   }
 `;
 

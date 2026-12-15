@@ -5,6 +5,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Line } from "@react-three/drei";
 import * as THREE from "three";
 import { loadGlobeTextures, type GlobeTextures } from "@/lib/globe-textures";
+import { sampleEarth } from "@/lib/environment";
 import { pointer, scroll, type Quality } from "@/lib/scene-store";
 import { GLOBE_RADIUS, HQ, NODES, arcPoints, latLonToVec3 } from "./geo";
 import { STATIONS, smooth01 } from "./camera-path";
@@ -25,12 +26,9 @@ const _look = new THREE.Vector3();
 const _dir = new THREE.Vector3();
 const _right = new THREE.Vector3();
 const _up = new THREE.Vector3();
+const _sun = new THREE.Vector3();
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
-const smoothstep = (a: number, b: number, v: number) => {
-  const t = clamp01((v - a) / (b - a));
-  return t * t * (3 - 2 * t);
-};
 
 /**
  * The persistent Fireblaze Earth.
@@ -126,31 +124,46 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
     cloudMat.needsUpdate = true;
   }, [tex, earthMat, cloudMat]);
 
-  useFrame(() => {
+  useFrame((state) => {
     const p = clamp01(scroll.progress);
+    const e = sampleEarth(p);
 
-    // The sun walks around the planet as the page advances: full daylight at
-    // the hero, sliding to the far side for the midnight sections.
-    const az = -0.55 + p * 3.25;
-    const el = 0.3 - p * 0.14;
+    // The sun makes one revolution around the planet across the whole page —
+    // and it does so *relative to the camera*: at sweep 0 the face the viewer
+    // is looking at is fully lit, at 0.5 it is fully dark, and it swings back
+    // around for the closing sunrise. Expressing the light in the camera's own
+    // frame is what keeps the terminator where the layout can afford it, no
+    // matter how far the camera has travelled around the planet.
+    const a = e.sweep * Math.PI * 2;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    _sun.copy(state.camera.position).normalize();
+    const cx = _sun.x;
+    const cz = _sun.z;
+
     const sun = sunRef.current;
-    sun.set(Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az)).normalize();
-
-    // Warmth peaks at sunset and again at the final sunrise.
-    const sunsetWarm =
-      smoothstep(0.14, 0.4, p) * (1 - smoothstep(0.54, 0.72, p));
-    const sunriseWarm = smoothstep(0.86, 1.0, p);
-    const warm = Math.max(sunsetWarm * 0.95, sunriseWarm);
-
-    const nightMix = smoothstep(0.26, 0.5, p);
+    sun.set(cx * ca + cz * sa, 0.42 * ca, -cx * sa + cz * ca).normalize();
 
     (earthMat.uniforms.uSun.value as THREE.Vector3).copy(sun);
-    earthMat.uniforms.uSunWarm.value = warm;
-    earthMat.uniforms.uNightMix.value = nightMix;
+    earthMat.uniforms.uSunWarm.value = e.warm;
+    earthMat.uniforms.uNightMix.value = e.night;
+    earthMat.uniforms.uAtmo.value = 0.28 + 0.5 * (1 - e.night);
+    (earthMat.uniforms.uAtmoColor.value as THREE.Color).setRGB(
+      e.atmo[0] / 255,
+      e.atmo[1] / 255,
+      e.atmo[2] / 255,
+      THREE.SRGBColorSpace,
+    );
 
     (cloudMat.uniforms.uSun.value as THREE.Vector3).copy(sun);
     (atmoMat.uniforms.uSun.value as THREE.Vector3).copy(sun);
-    atmoMat.uniforms.uIntensity.value = 0.95 - nightMix * 0.25;
+    (atmoMat.uniforms.uColor.value as THREE.Color).setRGB(
+      e.atmo[0] / 255,
+      e.atmo[1] / 255,
+      e.atmo[2] / 255,
+      THREE.SRGBColorSpace,
+    );
+    atmoMat.uniforms.uIntensity.value = 0.6 * e.rim;
   });
 
   const hqPos = useMemo(
@@ -180,8 +193,11 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
           NODES.map((n) => <Connection key={n.label} to={n} />)}
       </group>
 
-      <mesh material={atmoMat} scale={1.17}>
-        <sphereGeometry args={[GLOBE_RADIUS, 64, 64]} />
+      {/* A hairline of atmosphere: 2.2% larger than the surface, so the limb
+          is a thin rim of scattered light rather than a blue halo around the
+          planet. */}
+      <mesh material={atmoMat} scale={1.022}>
+        <sphereGeometry args={[GLOBE_RADIUS, 48, 48]} />
       </mesh>
 
       {quality === "high" && <Stars />}
@@ -226,7 +242,7 @@ function Marker({
       if (!m) return;
       const k = ((t + phase) % 2.8) / 2.8;
       m.scale.setScalar(0.02 + k * 0.085);
-      (m.material as THREE.MeshBasicMaterial).opacity = (1 - k) * 0.5;
+      (m.material as THREE.MeshBasicMaterial).opacity = (1 - k) * 0.3;
     };
     pulse(0, ringA);
     pulse(1.4, ringB);
@@ -320,7 +336,7 @@ function Stars() {
     material.uniforms.uTime.value = state.clock.elapsedTime;
     material.uniforms.uPixelRatio.value = gl.getPixelRatio();
     material.uniforms.uOpacity.value =
-      smoothstep(0.32, 0.6, clamp01(scroll.progress)) * 0.95;
+      sampleEarth(clamp01(scroll.progress)).stars * 0.95;
   });
 
   return <points geometry={geometry} material={material} />;

@@ -1,12 +1,11 @@
 import Image from "next/image";
 import { asset, type AssetKey } from "@/lib/assets";
 import { cn } from "@/lib/utils";
-import { Placeholder } from "./Placeholder";
 
 /**
  * Resolves an asset slot. If the photograph has been supplied it renders it
  * through next/image (responsive AVIF/WebP, lazy by default); if not, it
- * renders the honest placeholder for that exact slot.
+ * renders nothing — no placeholder, no broken image.
  */
 export function SmartImage({
   assetKey,
@@ -28,7 +27,7 @@ export function SmartImage({
   const slot = asset(assetKey);
 
   if (!slot.src) {
-    return <Placeholder slot={slot} className={className} compact={compact} />;
+    return null;
   }
 
   return (

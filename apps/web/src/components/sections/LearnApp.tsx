@@ -3,7 +3,6 @@ import { Check, Download } from "lucide-react";
 import { BRAND } from "@/lib/brand";
 import { APP } from "@/lib/content";
 import { MagneticButton } from "@/components/ui/MagneticButton";
-import { SmartImage } from "@/components/ui/SmartImage";
 import { PhoneShowcase } from "@/components/learn/PhoneShowcase";
 import { SectionHead, SectionShell } from "./SectionShell";
 
@@ -30,32 +29,22 @@ export function LearnApp() {
           lede={APP.intro}
         />
 
-        <div className="flex flex-col gap-6" data-reveal>
-          <div className="flex items-center gap-5">
-            <SmartImage
-              assetKey="appQr"
-              className="w-[104px] shrink-0 rounded-[var(--radius-md)] border border-[var(--env-line)]"
-              sizes="104px"
-              compact
-            />
-            <div>
-              <p className="text-[13.5px] font-medium text-[var(--env-text)]">
-                Free on Google Play
-              </p>
-              <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--env-text-soft)]">
-                Scan to install, or open the Play Store listing.
-              </p>
-              <MagneticButton
-                href={BRAND.playStore}
-                variant="fire"
-                size="sm"
-                className="mt-3"
-              >
-                <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
-                Get the app
-              </MagneticButton>
-            </div>
-          </div>
+        <div className="flex flex-col gap-5" data-reveal>
+          <p className="text-[13.5px] font-medium text-[var(--env-text)]">
+            Free on Google Play
+          </p>
+          <p className="max-w-[46ch] text-[12.5px] leading-relaxed text-[var(--env-text-soft)]">
+            Open the Play Store listing to install. {APP.facts[1]}.
+          </p>
+          <MagneticButton
+            href={BRAND.playStore}
+            variant="fire"
+            size="sm"
+            className="self-start"
+          >
+            <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
+            Get the app
+          </MagneticButton>
         </div>
       </div>
 
@@ -77,8 +66,11 @@ export function LearnApp() {
         </div>
       </div>
 
-      {/* 3D product showcase + feature ledger */}
-      <div className="mt-16 grid items-center gap-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+      {/* 3D product showcase + feature ledger. The showcase floats its
+          fragments on translate3d, which contributes scrollable overflow, so
+          the column clips them rather than letting a phone-width viewport
+          scroll sideways. */}
+      <div className="mt-16 grid items-center gap-12 overflow-hidden lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <PhoneShowcase />
 
         <div className="divide-y divide-[var(--env-line)] border-y border-[var(--env-line)]">

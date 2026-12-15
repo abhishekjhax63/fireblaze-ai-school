@@ -15,6 +15,8 @@ type Tile = {
   lift: number;
   /** Scroll parallax travel in px — bigger = nearer the camera. */
   depth: number;
+  /** object-position for the frame — posters anchor to the top. */
+  pos?: string;
 };
 
 /**
@@ -24,19 +26,14 @@ type Tile = {
  * scrolls, so the wall reads as a physical collection of glass-framed prints
  * rather than a uniform grid. Any tile expands into a full-screen gallery.
  *
- * Every slot resolves through <SmartImage />: until a real photograph is
- * supplied it shows the honest placeholder naming the exact file required —
- * no stock or generated people are ever shown.
+ * Only photographs that actually exist are shown; slots without a supplied
+ * file are simply omitted, so the wall never shows an empty or unfinished card.
  */
 const TILES: Tile[] = [
-  { key: "classroomA", caption: "Classroom batch, Nagpur", span: "lg:col-span-5", lift: 0, depth: 30 },
-  { key: "techLeague", caption: "Fireblaze Tech League — demo day", span: "lg:col-span-4", lift: 2.5, depth: 52 },
-  { key: "studentWorking", caption: "Building during a session", span: "lg:col-span-3", lift: 0.6, depth: 18 },
-  { key: "workshop", caption: "Free workshop in progress", span: "lg:col-span-4", lift: 0, depth: 22 },
-  { key: "studentGroup", caption: "Students collaborating on a capstone", span: "lg:col-span-5", lift: 2.2, depth: 46 },
-  { key: "guestLecture", caption: "Industry talk", span: "lg:col-span-3", lift: 0.4, depth: 28 },
-  { key: "campusSession", caption: "Campus session at a partner college", span: "lg:col-span-3", lift: 0, depth: 20 },
-  { key: "awardCeremony", caption: "Award ceremony", span: "lg:col-span-4", lift: 2.6, depth: 40 },
+  { key: "classroomA", caption: "Classroom batch certificate presentation, Nagpur", span: "lg:col-span-7", lift: 0, depth: 34 },
+  { key: "guestLecture", caption: "Guest session — Think Global, Start in Nagpur", span: "lg:col-span-5", lift: 2.6, depth: 56, pos: "top" },
+  { key: "workshop", caption: "Workshop — AI Systems to Run and Scale a Business", span: "lg:col-span-4", lift: 1.2, depth: 26, pos: "top" },
+  { key: "mouSigning", caption: "Partnership signing ceremony, Nagpur", span: "lg:col-span-8", lift: 0.4, depth: 40 },
 ];
 
 export function MemoryWall() {
@@ -127,6 +124,7 @@ export function MemoryWall() {
                   assetKey={t.key}
                   className="rounded-[calc(var(--radius-lg)-6px)]"
                   sizes="(min-width: 1024px) 32vw, (min-width: 640px) 46vw, 92vw"
+                  objectPosition={t.pos}
                 />
                 <span className="pointer-events-none absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-full border border-[var(--env-glass-border)] bg-[color-mix(in_oklab,var(--env-glass-hi)_55%,transparent)] text-[var(--env-text)] opacity-0 backdrop-blur-md transition-opacity duration-300 group-hover:opacity-100">
                   <Expand className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -177,6 +175,7 @@ export function MemoryWall() {
                 assetKey={TILES[open].key}
                 className="rounded-[calc(var(--radius-lg)-6px)]"
                 sizes="(min-width: 1024px) 60vw, 92vw"
+                objectPosition={TILES[open].pos}
               />
               <figcaption className="px-2 pb-1 pt-3 text-[13px] text-[var(--env-text-soft)]">
                 {TILES[open].caption}
