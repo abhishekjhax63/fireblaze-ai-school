@@ -82,6 +82,35 @@ export const sceneStore = {
   server: () => state,
 };
 
+/* --------------------------------------------------------------- WebGL probe */
+let webglSupport: boolean | null = null;
+
+/**
+ * Whether this browser can actually build a WebGL context.
+ *
+ * Asking for a context is the only reliable test — feature-detecting
+ * `window.WebGLRenderingContext` reports true on machines where the request
+ * still fails (hardware acceleration off, GPU blocklisted, VMs and headless
+ * browsers). Probed once and cached; the probe context is explicitly released
+ * so it never counts against the browser's context limit.
+ */
+export function supportsWebGL(): boolean {
+  if (webglSupport !== null) return webglSupport;
+  if (typeof window === "undefined" || typeof document === "undefined") {
+    return false;
+  }
+  try {
+    const canvas = document.createElement("canvas");
+    const gl = (canvas.getContext("webgl2") ||
+      canvas.getContext("webgl")) as WebGLRenderingContext | null;
+    webglSupport = !!gl && typeof gl.getParameter === "function";
+    if (gl) gl.getExtension("WEBGL_lose_context")?.loseContext();
+  } catch {
+    webglSupport = false;
+  }
+  return webglSupport;
+}
+
 export function detectQuality(): Quality {
   if (typeof window === "undefined") return "high";
   const coarse = window.matchMedia("(pointer: coarse)").matches;

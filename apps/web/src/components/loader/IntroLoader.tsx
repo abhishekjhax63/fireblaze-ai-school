@@ -3,8 +3,9 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
-import { detectQuality, sceneStore } from "@/lib/scene-store";
+import { detectQuality, sceneStore, supportsWebGL } from "@/lib/scene-store";
 import { loadGlobeTextures } from "@/lib/globe-textures";
+import WebGLBoundary from "@/components/globe/WebGLBoundary";
 import type { LoaderAnim } from "./FragmentLogo";
 import LogoAssembly2D from "./LogoAssembly2D";
 
@@ -13,6 +14,15 @@ const LoaderScene = dynamic(() => import("./LoaderScene"), { ssr: false });
 const FLAG = "fb.intro.v1";
 /** Minimum time the cinematic sequence is allowed to occupy. */
 const CORE_MS = 2450;
+/**
+ * Hard ceiling on waiting for the globe textures.
+ *
+ * The sequence used to wait for every map to finish before it would leave, so
+ * a single stalled request left the loader — and therefore the whole site —
+ * on screen indefinitely. The percentage still reports true readiness; it just
+ * can no longer hold the page hostage.
+ */
+const MAX_ASSET_MS = 6000;
 
 type Status = "idle" | "playing" | "leaving" | "done";
 
@@ -110,7 +120,7 @@ export default function IntroLoader() {
       return;
     }
 
-    setLowPower(detectQuality() === "low");
+    setLowPower(detectQuality() === "low" || !supportsWebGL());
     setStatus("playing");
     window.scrollTo(0, 0);
 
@@ -133,7 +143,11 @@ export default function IntroLoader() {
       .to(a, { lock: 1, duration: 0.5, ease: "power3.out" }, 1.98);
 
     Promise.all([
-      assets,
+      // textures, but never longer than the ceiling
+      Promise.race([
+        assets,
+        new Promise((r) => setTimeout(r, MAX_ASSET_MS)),
+      ]),
       new Promise((r) => setTimeout(r, CORE_MS)),
     ]).then(() => {
       if (cancelled) return;
@@ -209,7 +223,9 @@ export default function IntroLoader() {
         {lowPower ? (
           <LogoAssembly2D anim={anim} />
         ) : (
-          <LoaderScene anim={anim} />
+          <WebGLBoundary fallback={<LogoAssembly2D anim={anim} />}>
+            <LoaderScene anim={anim} />
+          </WebGLBoundary>
         )}
       </div>
 
