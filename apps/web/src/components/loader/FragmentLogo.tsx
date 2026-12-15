@@ -9,6 +9,7 @@ import {
   peekGlobeTextures,
   type GlobeTextures,
 } from "@/lib/globe-textures";
+import { detectQuality } from "@/lib/scene-store";
 import {
   atmoFragment,
   atmoVertex,
@@ -68,8 +69,9 @@ function scatterFor(i: number) {
  * a cut. It is deliberately *not* a photographic blue NASA Earth.
  */
 function RevealEarth({ anim }: { anim: RefObject<LoaderAnim> }) {
+  const quality = useMemo(detectQuality, []);
   const [tex, setTex] = useState<GlobeTextures | null>(
-    peekGlobeTextures() ?? null,
+    peekGlobeTextures(quality) ?? null,
   );
   const group = useRef<THREE.Group>(null);
   const earth = useRef<THREE.Mesh>(null);
@@ -78,7 +80,7 @@ function RevealEarth({ anim }: { anim: RefObject<LoaderAnim> }) {
 
   useEffect(() => {
     let alive = true;
-    loadGlobeTextures()
+    loadGlobeTextures(quality)
       .then((t) => {
         if (alive) setTex(t);
       })
@@ -97,17 +99,15 @@ function RevealEarth({ anim }: { anim: RefObject<LoaderAnim> }) {
         fragmentShader: earthFragment,
         uniforms: {
           uColor: { value: null },
-          uSpec: { value: null },
-          uNormal: { value: null },
+          uWater: { value: null },
           uClouds: { value: null },
           uCloudRot: { value: 0 },
           uShadow: { value: 1 },
           uSun: { value: sun.clone() },
           uNightMix: { value: 0 },
           uSunWarm: { value: 0.42 },
-          uAtmo: { value: 0.9 },
-          uAtmoColor: { value: new THREE.Color("#ff9858") },
-          uRelief: { value: 0.7 },
+          uAtmo: { value: 0.5 },
+          uAtmoColor: { value: new THREE.Color("#ffe3bc") },
         },
       }),
     [sun],
@@ -119,9 +119,9 @@ function RevealEarth({ anim }: { anim: RefObject<LoaderAnim> }) {
         vertexShader: atmoVertex,
         fragmentShader: atmoFragment,
         uniforms: {
-          uColor: { value: new THREE.Color("#ff9858") },
+          uColor: { value: new THREE.Color("#ffe3bc") },
           uSun: { value: sun.clone() },
-          uIntensity: { value: 0.9 },
+          uIntensity: { value: 0.45 },
         },
         transparent: true,
         blending: THREE.AdditiveBlending,
@@ -133,11 +133,8 @@ function RevealEarth({ anim }: { anim: RefObject<LoaderAnim> }) {
 
   useEffect(() => {
     if (!tex) return;
-    tex.spec.colorSpace = THREE.NoColorSpace;
-    tex.normal.colorSpace = THREE.NoColorSpace;
     earthMat.uniforms.uColor.value = tex.color;
-    earthMat.uniforms.uSpec.value = tex.spec;
-    earthMat.uniforms.uNormal.value = tex.normal;
+    earthMat.uniforms.uWater.value = tex.water;
     earthMat.uniforms.uClouds.value = tex.clouds;
     earthMat.needsUpdate = true;
   }, [tex, earthMat]);

@@ -25,11 +25,11 @@ export function Partners() {
           lede="MOU-based vocational training for colleges, faculty development, capstone demo days and NASSCOM co-branded certificates — alongside a hiring network that reads a portfolio, not a resume."
         />
 
-        <div className="grid gap-px overflow-hidden rounded-[var(--radius-lg)] border border-[var(--env-line)] bg-[var(--env-line)]" data-reveal>
+        <div className="grid gap-3" data-reveal>
           {COLLEGE_PARTNERS.map((c) => (
             <div
               key={c}
-              className="flex items-center justify-between gap-6 bg-[color-mix(in_oklab,var(--env-surface)_68%,transparent)] px-7 py-5 backdrop-blur-md"
+              className="glass flex items-center justify-between gap-6 rounded-[var(--radius-md)] px-7 py-5"
             >
               <span className="text-[14px] text-[var(--env-text)]">{c}</span>
               <span className="label !text-[9.5px]">Partner college</span>

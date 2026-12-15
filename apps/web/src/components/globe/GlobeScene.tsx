@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { loadGlobeTextures, type GlobeTextures } from "@/lib/globe-textures";
 import { sampleEarth } from "@/lib/environment";
 import { pointer, scroll, type Quality } from "@/lib/scene-store";
-import { GLOBE_RADIUS, latLonToVec3 } from "./geo";
+import { GLOBE_RADIUS } from "./geo";
 import { STATIONS, frameStation, smooth01 } from "./camera-path";
 import {
   atmoFragment,
@@ -14,11 +14,10 @@ import {
   cloudFragment,
   earthFragment,
   earthVertex,
-  nodeFragment,
-  nodeVertex,
+  starFragment,
+  starVertex,
 } from "./shaders";
 
-const Z_AXIS = new THREE.Vector3(0, 0, 1);
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
 const _target = new THREE.Vector3();
 const _look = new THREE.Vector3();
@@ -33,11 +32,13 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
  * The persistent Fireblaze Earth.
  *
  * Mounted once for the whole site and never unmounted between sections. The
- * camera travels around a stylised, geographically-accurate orange-and-ivory
- * planet — luminous ivory continents, warm orange oceans, an independent cloud
- * shell, a warm atmospheric limb, and an animated connection network that
- * rotates with the surface. There is deliberately no star field and no blue
- * NASA sky: the whole object lives inside the brand's orange/cream family.
+ * camera travels around a photoreal planet: the NASA Blue Marble surface, lit
+ * by a single sun whose direction rides the scroll so the visible face moves
+ * from full daylight through sunset into a real night side and back out into
+ * sunrise. City lights come up on the dark side, an independent cloud deck
+ * drifts above the surface, the ocean carries a specular glint, the limb is a
+ * thin blue scattering rim, and the star field fades in as the environment
+ * darkens. Nothing here is recoloured — the continents stay photographic.
  */
 export default function GlobeScene({ quality }: { quality: Quality }) {
   const [tex, setTex] = useState<GlobeTextures | null>(null);
@@ -47,15 +48,15 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
 
   useEffect(() => {
     let alive = true;
-    loadGlobeTextures().then((t) => {
+    loadGlobeTextures(quality).then((t) => {
       if (alive) setTex(t);
     });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [quality]);
 
-  const seg = quality === "low" ? 56 : 128;
+  const seg = quality === "low" ? 64 : 144;
 
   const earthMat = useMemo(
     () =>
@@ -64,17 +65,16 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
         fragmentShader: earthFragment,
         uniforms: {
           uColor: { value: null },
-          uSpec: { value: null },
-          uNormal: { value: null },
+          uWater: { value: null },
           uClouds: { value: null },
+          uLights: { value: null },
           uCloudRot: { value: 0 },
           uShadow: { value: quality === "high" ? 1 : 0 },
           uSun: { value: sunRef.current.clone() },
           uNightMix: { value: 0 },
-          uSunWarm: { value: 0.3 },
-          uAtmo: { value: 0.9 },
-          uAtmoColor: { value: new THREE.Color("#ff9858") },
-          uRelief: { value: quality === "low" ? 0.35 : 0.7 },
+          uSunWarm: { value: 0.2 },
+          uAtmo: { value: 0.4 },
+          uAtmoColor: { value: new THREE.Color("#7eb0ff") },
         },
       }),
     [quality],
@@ -88,7 +88,8 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
         uniforms: {
           uMap: { value: null },
           uSun: { value: sunRef.current.clone() },
-          uOpacity: { value: quality === "low" ? 0.0 : 0.9 },
+          uSunWarm: { value: 0.2 },
+          uOpacity: { value: quality === "low" ? 0.0 : 0.42 },
         },
         transparent: true,
         depthWrite: false,
@@ -102,9 +103,10 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
         vertexShader: atmoVertex,
         fragmentShader: atmoFragment,
         uniforms: {
-          uColor: { value: new THREE.Color("#ff9858") },
+          uColor: { value: new THREE.Color("#7eb0ff") },
           uSun: { value: sunRef.current.clone() },
-          uIntensity: { value: 0.95 },
+          uSunWarm: { value: 0.2 },
+          uIntensity: { value: 0.5 },
         },
         transparent: true,
         blending: THREE.AdditiveBlending,
@@ -116,13 +118,10 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
 
   useEffect(() => {
     if (!tex) return;
-    // Specular and normal maps are data, not colour — keep them out of sRGB.
-    tex.spec.colorSpace = THREE.NoColorSpace;
-    tex.normal.colorSpace = THREE.NoColorSpace;
     earthMat.uniforms.uColor.value = tex.color;
-    earthMat.uniforms.uSpec.value = tex.spec;
-    earthMat.uniforms.uNormal.value = tex.normal;
+    earthMat.uniforms.uWater.value = tex.water;
     earthMat.uniforms.uClouds.value = tex.clouds;
+    earthMat.uniforms.uLights.value = tex.lights;
     earthMat.needsUpdate = true;
     cloudMat.uniforms.uMap.value = tex.clouds;
     cloudMat.needsUpdate = true;
@@ -132,13 +131,13 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
     const p = clamp01(scroll.progress);
     const e = sampleEarth(p);
 
-    // The sun makes one revolution around the planet across the whole page —
-    // and it does so *relative to the camera*: at sweep 0 the face the viewer
-    // is looking at is fully lit, at 0.5 it is mostly shaded, and it swings
-    // back around for the closing glow. Expressing the light in the camera's
-    // own frame is what keeps the terminator where the layout can afford it,
-    // no matter how far the camera has travelled around the planet.
-    const a = e.sweep * Math.PI * 2;
+    // The sun arcs *relative to the camera*, so the terminator always lands
+    // where the section's composition can afford it however far the camera has
+    // travelled around the planet. Because it is a real light direction rather
+    // than a fade, the visible face genuinely rolls from full daylight (sweep
+    // 0) through sunset into a true night side (sweep 0.5) and back out — which
+    // is what lets the city lights and the star field appear at all.
+    const a = e.sweep * Math.PI;
     const ca = Math.cos(a);
     const sa = Math.sin(a);
     _sun.copy(state.camera.position).normalize();
@@ -151,7 +150,7 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
     (earthMat.uniforms.uSun.value as THREE.Vector3).copy(sun);
     earthMat.uniforms.uSunWarm.value = e.warm;
     earthMat.uniforms.uNightMix.value = e.night;
-    earthMat.uniforms.uAtmo.value = 0.28 + 0.5 * (1 - e.night);
+    earthMat.uniforms.uAtmo.value = 0.26 + 0.44 * (1 - e.night * 0.65);
     (earthMat.uniforms.uAtmoColor.value as THREE.Color).setRGB(
       e.atmo[0] / 255,
       e.atmo[1] / 255,
@@ -160,14 +159,17 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
     );
 
     (cloudMat.uniforms.uSun.value as THREE.Vector3).copy(sun);
+    cloudMat.uniforms.uSunWarm.value = e.warm;
+
     (atmoMat.uniforms.uSun.value as THREE.Vector3).copy(sun);
+    atmoMat.uniforms.uSunWarm.value = e.warm;
     (atmoMat.uniforms.uColor.value as THREE.Color).setRGB(
       e.atmo[0] / 255,
       e.atmo[1] / 255,
       e.atmo[2] / 255,
       THREE.SRGBColorSpace,
     );
-    atmoMat.uniforms.uIntensity.value = 0.6 * e.rim;
+    atmoMat.uniforms.uIntensity.value = 0.5 * e.rim;
 
     // The cloud deck drifts independently. Its accumulated rotation is fed back
     // into the surface shader so the shadows the clouds cast stay locked to
@@ -181,6 +183,8 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
 
   return (
     <>
+      <StarField quality={quality} />
+
       <Rig group={globe} />
 
       <group ref={globe} rotation={[0.18, -0.6, 0]}>
@@ -191,15 +195,13 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
         {quality === "high" && (
           <CloudShell ref={cloudRef} material={cloudMat} seg={seg} />
         )}
-
-        <ConnectionNetwork quality={quality} />
       </group>
 
-      {/* A hairline of atmosphere: 2.2% larger than the surface, so the limb
+      {/* A hairline of atmosphere: 1.2% larger than the surface, so the limb
           is a thin rim of scattered light rather than a large halo around the
           planet. */}
-      <mesh material={atmoMat} scale={1.022}>
-        <sphereGeometry args={[GLOBE_RADIUS, 48, 48]} />
+      <mesh material={atmoMat} scale={1.012}>
+        <sphereGeometry args={[GLOBE_RADIUS, 64, 64]} />
       </mesh>
     </>
   );
@@ -217,200 +219,27 @@ const CloudShell = forwardRef<
   );
 });
 
-/* ------------------------------------------------------- connection network */
+/* ------------------------------------------------------------------ stars */
 
 /**
- * Real city coordinates — Fireblaze's home plus the Indian cities its learners
- * come from, and a spread of international hubs. These are a *decorative*
- * representation of a global network, not a verified operational map.
+ * The star field that becomes the planet's backdrop at night.
+ *
+ * A distant shell of size-attenuated points — real stars are pinpricks, not
+ * glowing discs. Its opacity is driven by the environment timeline, so it fades
+ * up as the scene's exposure drops and is invisible in daylight, exactly as an
+ * orbital camera would see it.
  */
-const NODES: { name: string; lat: number; lon: number; hub?: boolean }[] = [
-  { name: "Nagpur", lat: 21.1458, lon: 79.0882, hub: true },
-  { name: "Mumbai", lat: 19.076, lon: 72.8777 },
-  { name: "Pune", lat: 18.5204, lon: 73.8567 },
-  { name: "Delhi", lat: 28.6139, lon: 77.209 },
-  { name: "Hyderabad", lat: 17.385, lon: 78.4867 },
-  { name: "Bengaluru", lat: 12.9716, lon: 77.5946 },
-  { name: "Chennai", lat: 13.0827, lon: 80.2707 },
-  { name: "Kolkata", lat: 22.5726, lon: 88.3639 },
-  { name: "Dubai", lat: 25.2048, lon: 55.2708 },
-  { name: "Singapore", lat: 1.3521, lon: 103.8198 },
-  { name: "Tokyo", lat: 35.6762, lon: 139.6503 },
-  { name: "Sydney", lat: -33.8688, lon: 151.2093 },
-  { name: "Berlin", lat: 52.52, lon: 13.405 },
-  { name: "London", lat: 51.5074, lon: -0.1278 },
-  { name: "New York", lat: 40.7128, lon: -74.006 },
-  { name: "Toronto", lat: 43.6532, lon: -79.3832 },
-  { name: "San Francisco", lat: 37.7749, lon: -122.4194 },
-];
-
-/** Hand-picked links so the web reads as an intentional network, not noise. */
-const LINKS: [string, string][] = [
-  ["Nagpur", "Mumbai"],
-  ["Nagpur", "Pune"],
-  ["Nagpur", "Delhi"],
-  ["Nagpur", "Hyderabad"],
-  ["Nagpur", "Bengaluru"],
-  ["Nagpur", "Chennai"],
-  ["Nagpur", "Kolkata"],
-  ["Nagpur", "Dubai"],
-  ["Nagpur", "Singapore"],
-  ["Nagpur", "London"],
-  ["Nagpur", "New York"],
-  ["Dubai", "London"],
-  ["Dubai", "Singapore"],
-  ["Singapore", "Sydney"],
-  ["New York", "London"],
-  ["London", "Berlin"],
-  ["Toronto", "New York"],
-  ["San Francisco", "Tokyo"],
-];
-
-/**
- * The animated global connection network: luminous city nodes, thin curved
- * Bézier arcs riding above the surface, and pulses of light travelling along
- * them. It is a child of the globe group, so it turns with the planet, and it
- * is depth-tested against the opaque surface — arcs behind the horizon are
- * correctly occluded rather than floating over the far limb.
- */
-function ConnectionNetwork({ quality }: { quality: Quality }) {
-  const { dots, rings, nodes, pulses, curves, pulseCount } = useMemo(() => {
-    const dirOf = new Map<string, THREE.Vector3>();
-    for (const n of NODES) {
-      dirOf.set(n.name, latLonToVec3(n.lat, n.lon).normalize());
-    }
-
-    const SEG = quality === "low" ? 22 : 40;
-    const curves: THREE.QuadraticBezierCurve3[] = [];
-
-    /* Dotted paths — sampled along each arc. */
-    const dotPos: number[] = [];
-    const dotSize: number[] = [];
-    const dotGlow: number[] = [];
-
-    for (const [aName, bName] of LINKS) {
-      const a = dirOf.get(aName)!.clone().multiplyScalar(GLOBE_RADIUS * 1.004);
-      const b = dirOf.get(bName)!.clone().multiplyScalar(GLOBE_RADIUS * 1.004);
-      const angle = a.angleTo(b);
-
-      // The arc lifts off the surface in proportion to how far apart the two
-      // cities are: short hops hug the ground, long-haul routes bow high.
-      const lift = 0.05 + angle * 0.36;
-      const control = a
-        .clone()
-        .add(b)
-        .normalize()
-        .multiplyScalar(GLOBE_RADIUS + lift);
-      const curve = new THREE.QuadraticBezierCurve3(a, control, b);
-      curves.push(curve);
-
-      const steps = Math.max(8, Math.round(SEG * (0.5 + angle * 0.5)));
-      for (let i = 0; i <= steps; i++) {
-        const u = i / steps;
-        const pt = curve.getPoint(u);
-        dotPos.push(pt.x, pt.y, pt.z);
-        // Denser, brighter near the middle of the arc, tapering at the ends.
-        const taper = Math.sin(u * Math.PI);
-        dotSize.push(1.1 + taper * 1.1);
-        dotGlow.push(0.35 + taper * 0.65);
-      }
-    }
-
-    const dotGeo = new THREE.BufferGeometry();
-    dotGeo.setAttribute(
-      "position",
-      new THREE.Float32BufferAttribute(dotPos, 3),
-    );
-    dotGeo.setAttribute("aSize", new THREE.Float32BufferAttribute(dotSize, 1));
-    dotGeo.setAttribute("aGlow", new THREE.Float32BufferAttribute(dotGlow, 1));
-
-    /* Two tilted orbital paths, in the deep-orange end of the palette. */
-    const ringSegs: number[] = [];
-    for (const tilt of [0.36, -0.72]) {
-      const axis = new THREE.Vector3(
-        Math.sin(tilt),
-        Math.cos(tilt),
-        0,
-      ).normalize();
-      const v1 = new THREE.Vector3()
-        .crossVectors(axis, Z_AXIS)
-        .normalize();
-      const v2 = new THREE.Vector3().crossVectors(axis, v1).normalize();
-      const R = GLOBE_RADIUS * (1.06 + Math.abs(tilt) * 0.02);
-      const n = 160;
-      let prev: THREE.Vector3 | null = null;
-      for (let i = 0; i <= n; i++) {
-        const t = (i / n) * Math.PI * 2;
-        const pt = v1
-          .clone()
-          .multiplyScalar(Math.cos(t))
-          .addScaledVector(v2, Math.sin(t))
-          .multiplyScalar(R);
-        if (prev) ringSegs.push(prev.x, prev.y, prev.z, pt.x, pt.y, pt.z);
-        prev = pt;
-      }
-    }
-    const ringGeo = new THREE.BufferGeometry();
-    ringGeo.setAttribute(
-      "position",
-      new THREE.Float32BufferAttribute(ringSegs, 3),
-    );
-
-    /* City nodes. */
-    const nPos: number[] = [];
-    const nSize: number[] = [];
-    const nGlow: number[] = [];
-    for (const n of NODES) {
-      const dir = dirOf.get(n.name)!;
-      const p = dir.clone().multiplyScalar(GLOBE_RADIUS * 1.006);
-      nPos.push(p.x, p.y, p.z);
-      nSize.push(n.hub ? 3.1 : 1.7);
-      nGlow.push(n.hub ? 1.0 : 0.7);
-    }
-    const nodeGeo = new THREE.BufferGeometry();
-    nodeGeo.setAttribute(
-      "position",
-      new THREE.Float32BufferAttribute(nPos, 3),
-    );
-    nodeGeo.setAttribute("aSize", new THREE.Float32BufferAttribute(nSize, 1));
-    nodeGeo.setAttribute("aGlow", new THREE.Float32BufferAttribute(nGlow, 1));
-
-    /* Travelling pulses — one per arc, offset so they never march in step. */
-    const pulseCount = curves.length;
-    const pPos = new Float32Array(pulseCount * 3);
-    const pSize = new Float32Array(pulseCount);
-    const pGlow = new Float32Array(pulseCount);
-    for (let i = 0; i < pulseCount; i++) {
-      pSize[i] = 2.6;
-      pGlow[i] = 1.0;
-    }
-    const pulseGeo = new THREE.BufferGeometry();
-    pulseGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
-    pulseGeo.setAttribute("aSize", new THREE.BufferAttribute(pSize, 1));
-    pulseGeo.setAttribute("aGlow", new THREE.BufferAttribute(pGlow, 1));
-
-    return {
-      dots: dotGeo,
-      rings: ringGeo,
-      nodes: nodeGeo,
-      pulses: pulseGeo,
-      curves,
-      pulseCount,
-    };
-  }, [quality]);
-
-  // Point materials share a shape; only the colours differ.
-  const dotMat = useMemo(
+function StarField({ quality }: { quality: Quality }) {
+  const { gl } = useThree();
+  const mat = useMemo(
     () =>
       new THREE.ShaderMaterial({
-        vertexShader: nodeVertex,
-        fragmentShader: nodeFragment,
+        vertexShader: starVertex,
+        fragmentShader: starFragment,
         uniforms: {
           uPixelRatio: { value: 1 },
-          uTime: { value: 0 },
-          uColor: { value: new THREE.Color("#ffb27a") },
-          uCore: { value: new THREE.Color("#fff6ec") },
-          uOpacity: { value: quality === "low" ? 0.5 : 0.72 },
+          uSize: { value: quality === "low" ? 2.4 : 3.0 },
+          uOpacity: { value: 0 },
         },
         transparent: true,
         depthWrite: false,
@@ -419,90 +248,36 @@ function ConnectionNetwork({ quality }: { quality: Quality }) {
     [quality],
   );
 
-  const nodeMat = useMemo(
-    () =>
-      new THREE.ShaderMaterial({
-        vertexShader: nodeVertex,
-        fragmentShader: nodeFragment,
-        uniforms: {
-          uPixelRatio: { value: 1 },
-          uTime: { value: 0 },
-          uColor: { value: new THREE.Color("#ff7a2f") },
-          uCore: { value: new THREE.Color("#fffdf8") },
-          uOpacity: { value: 1 },
-        },
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      }),
-    [],
-  );
-
-  const pulseMat = useMemo(
-    () =>
-      new THREE.ShaderMaterial({
-        vertexShader: nodeVertex,
-        fragmentShader: nodeFragment,
-        uniforms: {
-          uPixelRatio: { value: 1 },
-          uTime: { value: 0 },
-          uColor: { value: new THREE.Color("#ff8a3d") },
-          uCore: { value: new THREE.Color("#ffffff") },
-          uOpacity: { value: 1 },
-        },
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      }),
-    [],
-  );
-
-  const ringMat = useMemo(
-    () =>
-      new THREE.LineBasicMaterial({
-        color: new THREE.Color("#d73b17"),
-        transparent: true,
-        opacity: 0.28,
-        depthWrite: false,
-      }),
-    [],
-  );
-
-  const { gl } = useThree();
-
-  useFrame((state) => {
-    const t = state.clock.elapsedTime;
-    const pr = gl.getPixelRatio();
-
-    dotMat.uniforms.uTime.value = t;
-    dotMat.uniforms.uPixelRatio.value = pr;
-    nodeMat.uniforms.uTime.value = t;
-    nodeMat.uniforms.uPixelRatio.value = pr;
-    pulseMat.uniforms.uPixelRatio.value = pr;
-
-    const geo = pulses;
-    const attr = geo.getAttribute("position") as THREE.BufferAttribute;
-    const arr = attr.array as Float32Array;
-    for (let i = 0; i < pulseCount; i++) {
-      // Each pulse runs its own arc at its own pace and phase.
-      const speed = 0.11 + (i % 5) * 0.02;
-      const u = (t * speed + i * 0.137) % 1;
-      const pt = curves[i].getPoint(u);
-      arr[i * 3] = pt.x;
-      arr[i * 3 + 1] = pt.y;
-      arr[i * 3 + 2] = pt.z;
+  const geo = useMemo(() => {
+    const count = quality === "low" ? 900 : 2200;
+    const R = 40;
+    const pos = new Float32Array(count * 3);
+    const mag = new Float32Array(count);
+    for (let i = 0; i < count; i++) {
+      // Uniformly distributed over a sphere.
+      const u = Math.random() * 2 - 1;
+      const theta = Math.random() * Math.PI * 2;
+      const s = Math.sqrt(1 - u * u);
+      pos[i * 3] = R * s * Math.cos(theta);
+      pos[i * 3 + 1] = R * u;
+      pos[i * 3 + 2] = R * s * Math.sin(theta);
+      // Most stars are faint; a few carry real magnitude.
+      mag[i] = 0.55 + Math.pow(Math.random(), 3) * 0.7;
     }
-    attr.needsUpdate = true;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    g.setAttribute("aMag", new THREE.BufferAttribute(mag, 1));
+    return g;
+  }, [quality]);
+
+  useEffect(() => () => geo.dispose(), [geo]);
+
+  useFrame(() => {
+    mat.uniforms.uPixelRatio.value = gl.getPixelRatio();
+    mat.uniforms.uOpacity.value = sampleEarth(clamp01(scroll.progress)).stars;
   });
 
-  return (
-    <group>
-      <lineSegments geometry={rings} material={ringMat} />
-      <points geometry={dots} material={dotMat} />
-      <points geometry={nodes} material={nodeMat} />
-      <points geometry={pulses} material={pulseMat} />
-    </group>
-  );
+  return <points geometry={geo} material={mat} frustumCulled={false} />;
 }
 
 /* --------------------------------------------------------------- camera rig */

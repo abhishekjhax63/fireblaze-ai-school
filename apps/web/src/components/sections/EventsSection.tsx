@@ -33,11 +33,11 @@ export function EventsSection() {
       />
 
       {/* Tech League format */}
-      <div className="mt-14 grid gap-px overflow-hidden rounded-[var(--radius-lg)] border border-[var(--env-line)] bg-[var(--env-line)] lg:grid-cols-4">
+      <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {TECH_LEAGUE.steps.map((s, i) => (
           <div
             key={s.n}
-            className="bg-[color-mix(in_oklab,var(--env-surface)_70%,transparent)] p-7 backdrop-blur-md"
+            className="glass flex flex-col rounded-[var(--radius-lg)] p-7"
             data-reveal
             style={{ "--reveal-delay": `${i * 80}ms` } as CSSProperties}
           >
@@ -64,11 +64,11 @@ export function EventsSection() {
         </MagneticButton>
       </div>
 
-      <div className="mt-8 grid gap-px overflow-hidden rounded-[var(--radius-lg)] border border-[var(--env-line)] bg-[var(--env-line)] lg:grid-cols-2">
+      <div className="mt-8 grid gap-5 lg:grid-cols-2">
         {ENGAGEMENTS.map((e, i) => (
           <article
             key={e.title}
-            className="bg-[color-mix(in_oklab,var(--env-surface)_64%,transparent)] p-7 backdrop-blur-md"
+            className="glass flex flex-col rounded-[var(--radius-lg)] p-7"
             data-reveal
             style={{ "--reveal-delay": `${(i % 2) * 80}ms` } as CSSProperties}
           >

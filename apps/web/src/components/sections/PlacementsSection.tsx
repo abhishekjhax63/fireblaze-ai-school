@@ -24,11 +24,11 @@ export function PlacementsSection() {
         lede="Structured interview preparation, internship routes and hiring connections. We publish outcomes only after verification, and we never promise a job."
       />
 
-      <div className="mt-14 grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-lg)] border border-[var(--env-line)] bg-[var(--env-line)] lg:grid-cols-4">
+      <div className="mt-14 grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4">
         {PLACEMENT.stats.map((s, i) => (
           <div
             key={s.label}
-            className="bg-[color-mix(in_oklab,var(--env-surface)_72%,transparent)] p-6 backdrop-blur-md sm:p-7"
+            className="glass flex flex-col rounded-[var(--radius-lg)] p-6 sm:p-7"
             data-reveal
             style={{ "--reveal-delay": `${i * 80}ms` } as CSSProperties}
           >
@@ -42,8 +42,8 @@ export function PlacementsSection() {
         ))}
       </div>
 
-      <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_1fr] lg:items-start">
-        <ul className="space-y-4" data-reveal>
+      <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
+        <ul className="min-w-0 space-y-4" data-reveal>
           {PLACEMENT.bullets.map((b) => (
             <li key={b} className="flex gap-3 text-[14px] leading-relaxed text-[var(--env-text)]">
               <span className="mt-1.5 grid h-4 w-4 shrink-0 place-items-center rounded-full border border-[var(--env-line)]">
@@ -54,7 +54,14 @@ export function PlacementsSection() {
           ))}
         </ul>
 
-        <div data-reveal style={{ "--reveal-delay": "120ms" } as CSSProperties}>
+        {/* `min-w-0` is load-bearing: the marquee track below is `w-max`, so
+            without it this grid item's automatic minimum size is the track's
+            full intrinsic width and it crushes the bullet column beside it. */}
+        <div
+          className="min-w-0"
+          data-reveal
+          style={{ "--reveal-delay": "120ms" } as CSSProperties}
+        >
           <p className="label">Companies hiring our alumni</p>
           <div className="fade-x mt-4 overflow-hidden">
             <div className="marquee-track flex w-max gap-3">

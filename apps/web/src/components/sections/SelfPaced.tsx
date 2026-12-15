@@ -79,7 +79,7 @@ export function SelfPaced() {
 
         {/* Includes + CTA tile */}
         <div className="h-full" data-reveal>
-          <div className="flex h-full flex-col rounded-[var(--radius-lg)] border border-[var(--env-line)] bg-[color-mix(in_oklab,var(--env-surface)_60%,transparent)] p-6 backdrop-blur-md">
+          <div className="glass flex h-full flex-col rounded-[var(--radius-lg)] p-6">
             <p className="label">Every course includes</p>
             <ul className="mt-5 space-y-2.5">
               {SELF_PACED_INCLUDES.map((it) => (

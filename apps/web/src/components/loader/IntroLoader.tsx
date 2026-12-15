@@ -121,14 +121,15 @@ export default function IntroLoader() {
       return;
     }
 
-    setLowPower(detectQuality() === "low" || !supportsWebGL());
+    const quality = detectQuality();
+    setLowPower(quality === "low" || !supportsWebGL());
     setStatus("playing");
     window.scrollTo(0, 0);
 
     let cancelled = false;
 
     // Real asset readiness drives the percentage.
-    const assets = loadGlobeTextures((p) => {
+    const assets = loadGlobeTextures(quality, (p) => {
       assetReadiness.current = p;
     }).catch(() => {
       assetReadiness.current = 1;

@@ -45,11 +45,11 @@ export function CampusX() {
           {CAMPUSX.proposedNote}
         </p>
 
-        <div className="mt-8 grid gap-px overflow-hidden rounded-[var(--radius-lg)] border border-[var(--env-line)] bg-[var(--env-line)] sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {CAMPUSX.proposedDashboard.map((d, i) => (
             <div
               key={d.n}
-              className="bg-[color-mix(in_oklab,var(--env-surface)_68%,transparent)] p-6 backdrop-blur-md"
+              className="glass flex flex-col rounded-[var(--radius-lg)] p-6"
               data-reveal
               style={{ "--reveal-delay": `${(i % 3) * 70}ms` } as CSSProperties}
             >

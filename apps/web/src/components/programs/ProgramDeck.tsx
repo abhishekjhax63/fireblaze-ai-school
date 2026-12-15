@@ -77,9 +77,13 @@ export function ProgramDeck({ programs }: { programs: Program[] }) {
         })}
       </div>
 
-      {/* Deck */}
+      {/* Deck. `overflow-hidden` is required: the side cards are placed on
+          `translateX(calc(-50% + ±N%))`, so without clipping they extend the
+          document's scroll width to several thousand pixels on a phone even
+          though they are only meant to peek. The container is a little wider
+          than the visible deck, so the peek survives the clip. */}
       <div
-        className="relative mt-8 h-[560px] select-none outline-none sm:h-[540px]"
+        className="relative mt-8 h-[560px] select-none overflow-hidden outline-none sm:h-[540px]"
         style={{ perspective: "1800px" }}
         tabIndex={0}
         role="group"
@@ -110,8 +114,12 @@ export function ProgramDeck({ programs }: { programs: Program[] }) {
           return (
             <div
               key={p.slug}
-              className="absolute inset-y-3 left-1/2 w-[min(90vw,432px)] -translate-x-1/2 transition-all duration-700 [transition-timing-function:var(--ease-cine)]"
+              className="absolute inset-y-3 left-1/2 w-[min(90vw,432px)] transition-all duration-700 [transition-timing-function:var(--ease-cine)]"
               style={{
+                // The centring offset lives here rather than in a
+                // `-translate-x-1/2` class: Tailwind v4 emits that as the
+                // independent `translate` property, which would compose with
+                // this `transform` and shift the card a second time.
                 transform: `translateX(calc(-50% + ${x}%)) rotateY(${rotate}deg) scale(${scale})`,
                 zIndex: 30 - abs,
                 opacity: hidden ? 0 : abs === 0 ? 1 : abs === 1 ? 0.55 : 0.22,

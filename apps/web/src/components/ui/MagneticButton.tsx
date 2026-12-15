@@ -9,8 +9,16 @@ type Size = "sm" | "md" | "lg";
 
 const VARIANTS: Record<Variant, string> = {
   primary:
-    "bg-obsidian text-porcelain border border-obsidian hover:bg-[#1c1614] shadow-[0_18px_40px_-22px_rgba(16,12,11,0.7)]",
-  fire: "bg-molten text-white border border-[rgba(255,255,255,0.22)] hover:bg-fire shadow-[0_18px_44px_-20px_rgba(217,46,25,0.75)]",
+    "sheen bg-obsidian text-porcelain border border-obsidian hover:bg-[#1c1614] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.14),0_18px_40px_-22px_rgba(16,12,11,0.7)]",
+  // Primary fire CTA — a glossy orange gradient with a reflective top edge,
+  // layered ambient shadow and a controlled diagonal light sweep on hover.
+  fire: [
+    "sheen text-white border border-[rgba(255,255,255,0.30)]",
+    "bg-[linear-gradient(180deg,#ff8347_0%,#ff5a22_48%,#e0430f_100%)]",
+    "shadow-[inset_0_1px_0_0_rgba(255,255,255,0.55),inset_0_-2px_5px_-1px_rgba(122,26,0,0.5),0_14px_30px_-14px_rgba(217,46,25,0.75)]",
+    "hover:brightness-[1.05]",
+    "hover:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.62),inset_0_-2px_5px_-1px_rgba(122,26,0,0.5),0_20px_44px_-14px_rgba(217,46,25,0.9)]",
+  ].join(" "),
   outline:
     "border border-[var(--env-line)] text-[var(--env-text)] hover:border-[var(--env-text)] bg-transparent",
   ghost:
@@ -79,6 +87,9 @@ export function MagneticButton({
   const classes = cn(
     "group relative inline-flex select-none items-center justify-center whitespace-nowrap rounded-full font-medium tracking-[-0.01em]",
     "transition-[background-color,border-color,transform,box-shadow,color] duration-300 [transition-timing-function:var(--ease-cine)]",
+    "active:scale-[0.97]",
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--env-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
+    "[&>svg:last-child]:transition-transform [&>svg:last-child]:duration-300 group-hover:[&>svg:last-child]:translate-x-1",
     "will-change-transform",
     VARIANTS[variant],
     SIZES[size],

@@ -118,7 +118,7 @@ export function LearnApp() {
       </div>
 
       {/* Roadmap */}
-      <div className="mt-14 grid gap-px overflow-hidden rounded-[var(--radius-lg)] border border-[var(--env-line)] bg-[var(--env-line)] lg:grid-cols-3">
+      <div className="mt-14 grid gap-5 lg:grid-cols-3">
         {[
           { title: "Live in the app", items: APP.live },
           { title: "In development", items: APP.next },
@@ -126,7 +126,7 @@ export function LearnApp() {
         ].map((col, ci) => (
           <div
             key={col.title}
-            className="bg-[color-mix(in_oklab,var(--env-veil)_80%,transparent)] p-7 backdrop-blur-md"
+            className="glass flex flex-col rounded-[var(--radius-lg)] p-7"
             data-reveal
             style={{ "--reveal-delay": `${ci * 90}ms` } as CSSProperties}
           >

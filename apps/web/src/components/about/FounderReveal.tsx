@@ -64,11 +64,11 @@ export function FounderReveal() {
             </p>
           </div>
 
-          <dl className="mt-9 grid grid-cols-3 gap-px overflow-hidden rounded-[var(--radius-md)] border border-[var(--env-line)] bg-[var(--env-line)]">
+          <dl className="mt-9 grid grid-cols-3 gap-3">
             {FACTS.map((f) => (
               <div
                 key={f.k}
-                className="bg-[color-mix(in_oklab,var(--env-surface)_72%,transparent)] px-4 py-5"
+                className="glass rounded-[var(--radius-md)] px-4 py-5"
               >
                 <dt className="label !text-[9.5px]">{f.k}</dt>
                 <dd className="tnum mt-2 text-[15px] text-[var(--env-text)]">

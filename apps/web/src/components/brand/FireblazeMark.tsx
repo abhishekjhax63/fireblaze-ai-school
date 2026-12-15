@@ -44,12 +44,13 @@ export function FireblazeTile({ className }: { className?: string }) {
 }
 
 /**
- * Full lockup: mark + wordmark. The wordmark is set in live type (not an
- * image) so letter-spacing stays under typographic control at every size.
+ * Full lockup: the real mark — white segmented F on the brand-orange tile —
+ * plus the wordmark. The wordmark is set in live type (not an image) so
+ * letter-spacing stays under typographic control at every size.
  */
 export function FireblazeLockup({
   className,
-  markClass = "h-6 w-6",
+  markClass,
   size = "md",
 }: {
   className?: string;
@@ -57,14 +58,14 @@ export function FireblazeLockup({
   size?: "sm" | "md" | "lg";
 }) {
   const scale = {
-    sm: { name: "text-[12px]", sub: "text-[8px]", gap: "gap-2" },
-    md: { name: "text-[14px]", sub: "text-[8.5px]", gap: "gap-2.5" },
-    lg: { name: "text-[19px]", sub: "text-[10px]", gap: "gap-3.5" },
+    sm: { name: "text-[12px]", sub: "text-[8px]", gap: "gap-2", mk: "h-5 w-5" },
+    md: { name: "text-[14px]", sub: "text-[8.5px]", gap: "gap-2.5", mk: "h-6 w-6" },
+    lg: { name: "text-[19px]", sub: "text-[10px]", gap: "gap-3.5", mk: "h-8 w-8" },
   }[size];
 
   return (
     <span className={cn("inline-flex items-center", scale.gap, className)}>
-      <FireblazeMark className={cn("shrink-0", markClass)} />
+      <FireblazeTile className={cn("shrink-0", markClass ?? scale.mk)} />
       <span className="flex flex-col leading-none">
         <span
           className={cn(

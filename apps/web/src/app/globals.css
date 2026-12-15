@@ -61,8 +61,8 @@
      never sit at the same luminance as the type. See lib/environment.ts. */
   --env-veil: rgb(255 249 241);
   --env-line: rgba(17, 17, 17, 0.1);
-  --env-surface: rgba(255, 248, 232, 0.62);
-  --env-glass-border: rgba(255, 255, 255, 0.9);
+  --env-surface: rgba(255, 248, 235, 0.8);
+  --env-glass-border: rgba(255, 255, 255, 0.95);
   --env-glass-hi: rgba(255, 255, 255, 0.96);
   --env-text: rgb(17 17 17);
   --env-text-soft: rgba(85, 66, 56, 0.82);
@@ -230,11 +230,24 @@ html.lenis body {
    golden hour · 04 inner edge highlight · 05 precision border · 06 ambient
    shadow · 07 surface lighting on hover · 08 crisp content on top.
    -------------------------------------------------------------------------- */
+/* `position: relative` sits in the base layer on purpose. It exists only to
+   contain the ::after specular sweep (which is `inset: 0`), but an unlayered
+   declaration out-ranks Tailwind's utilities, so it would silently pin every
+   glass element into normal flow — collapsing the floating app cards and the
+   deck arrows onto the panel's left edge. Inside `base`, static glass keeps
+   its positioning context while callers can still place it `absolute`. */
+@layer base {
+  .glass-deep,
+  .glass,
+  .glass-soft {
+    position: relative;
+  }
+}
+
 .glass-deep,
 .glass,
 .glass-soft {
-  position: relative;
-  border: 1px solid var(--env-glass-border);
+  border: 1.5px solid var(--env-glass-border);
 }
 
 /* Pointer-reactive surface lighting — --mx/--my are written by Environment. */
@@ -270,8 +283,8 @@ html.lenis body {
     transparent 44%,
     color-mix(in oklab, var(--env-glass-hi) 22%, transparent) 100%
   );
-  backdrop-filter: blur(34px) saturate(150%);
-  -webkit-backdrop-filter: blur(34px) saturate(150%);
+  backdrop-filter: blur(36px) saturate(128%);
+  -webkit-backdrop-filter: blur(36px) saturate(128%);
   box-shadow:
     inset 0 1px 0 0 var(--env-glass-hi),
     inset 0 -1px 0 0 rgba(var(--env-shadow-rgb), 0.08),
@@ -282,21 +295,21 @@ html.lenis body {
 
 /* Standard content surface. */
 .glass {
-  background-color: color-mix(in oklab, var(--env-surface) 82%, transparent);
+  background-color: var(--env-surface);
   background-image: linear-gradient(
     150deg,
     color-mix(in oklab, var(--env-glass-hi) 62%, transparent) 0%,
     transparent 48%,
     color-mix(in oklab, var(--env-glass-hi) 16%, transparent) 100%
   );
-  backdrop-filter: blur(26px) saturate(142%);
-  -webkit-backdrop-filter: blur(26px) saturate(142%);
+  backdrop-filter: blur(32px) saturate(122%);
+  -webkit-backdrop-filter: blur(32px) saturate(122%);
   box-shadow:
-    inset 0 1px 0 0 color-mix(in oklab, var(--env-glass-hi) 70%, transparent),
-    inset 0 -1px 0 0 rgba(var(--env-shadow-rgb), 0.06),
-    inset 0 0 0 1px color-mix(in oklab, var(--env-glass-hi) 24%, transparent),
-    0 26px 60px -34px
-      rgba(var(--env-shadow-rgb), calc(0.44 - var(--env-darkness) * 0.14));
+    inset 0 1.5px 0 0 var(--env-glass-hi),
+    inset 0 -6px 12px -8px rgba(var(--env-shadow-rgb), 0.18),
+    inset 0 0 0 1px color-mix(in oklab, var(--env-glass-hi) 40%, transparent),
+    0 30px 68px -36px
+      rgba(var(--env-shadow-rgb), calc(0.5 - var(--env-darkness) * 0.14));
 }
 
 /* Light surface — inputs, chips, inline controls. */
@@ -328,6 +341,14 @@ html.lenis body {
    content but in front of the canvas. Because it is drawn from `--env-veil` it
    lifts to a near-white haze in daylight and settles to near-black after dusk,
    so it never fights the day/night journey — it just keeps the type legible.
+
+   The wash is painted per section, so its two vertical edges have to reach full
+   transparency: otherwise one section ends at ~30% veil and the next begins at
+   ~60%, and the step between them reads as a hard horizontal seam cutting across
+   the planet. The mask below enforces that fade. It is expressed in pixels —
+   matched to the section's own vertical padding (py-32 on desktop, py-20 on a
+   phone) rather than a percentage — so the wash is always at full strength
+   wherever content can actually sit and only fades across empty margin.
    -------------------------------------------------------------------------- */
 .veil::before {
   content: "";
@@ -342,6 +363,20 @@ html.lenis body {
     color-mix(in oklab, var(--env-veil) 32%, transparent) 70%,
     transparent 100%
   );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 128px,
+    #000 calc(100% - 128px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 128px,
+    #000 calc(100% - 128px),
+    transparent 100%
+  );
 }
 
 /* On a phone there are no columns to aim the planet into, so the wash has to
@@ -354,6 +389,22 @@ html.lenis body {
       color-mix(in oklab, var(--env-veil) 92%, transparent) 0%,
       color-mix(in oklab, var(--env-veil) 80%, transparent) 52%,
       color-mix(in oklab, var(--env-veil) 50%, transparent) 78%,
+      transparent 100%
+    );
+    /* Match the mobile section padding (py-20) so the edge fade still only
+       crosses empty margin. */
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      #000 76px,
+      #000 calc(100% - 76px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      #000 76px,
+      #000 calc(100% - 76px),
       transparent 100%
     );
   }
