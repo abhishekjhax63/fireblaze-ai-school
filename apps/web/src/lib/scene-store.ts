@@ -21,6 +21,14 @@ export const scroll = {
   velocity: 0,
   /** Raw pixel scroll offset. */
   y: 0,
+  /**
+   * Measured document spans of every [data-section], in order. The camera
+   * choreography reads these so a station is anchored to the section it was
+   * designed for — not to a guess based on global scroll percentage. Without
+   * them the planet drifts out of frame on tall sections and lands behind the
+   * text on short ones.
+   */
+  spans: [] as { top: number; height: number }[],
 };
 
 export const pointer = {

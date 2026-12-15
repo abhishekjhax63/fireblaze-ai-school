@@ -53,12 +53,16 @@
   --env-glow-outer: rgb(164 202 234);
   --env-focus: 5%;
   --env-ink: rgb(242 246 251);
+  /* The readability wash. Deliberately not `--env-ink`: it is pushed to a
+     near-extreme (near-white here, near-black after dusk) so it can never sit
+     at the same luminance as the type. See lib/environment.ts. */
+  --env-veil: rgb(248 250 253);
   --env-line: rgba(13, 20, 32, 0.13);
   --env-surface: rgba(255, 255, 255, 0.5);
   --env-glass-border: rgba(255, 255, 255, 0.72);
   --env-glass-hi: rgba(255, 255, 255, 0.9);
   --env-text: rgb(13 20 32);
-  --env-text-soft: rgba(13, 20, 32, 0.62);
+  --env-text-soft: rgba(13, 20, 32, 0.74);
   --env-accent: rgb(217 46 25);
   --env-darkness: 0;
   --env-warmth: 0;
@@ -317,6 +321,52 @@ html.lenis body {
 
 .hairline {
   border: 1px solid var(--env-line);
+}
+
+/* --------------------------------------------------------------------------
+   Content veil.
+   The planet is a fixed backdrop, so on a wide viewport it will always sit
+   behind *some* of a full-width content grid. This is the guarantee that the
+   copy stays readable wherever that happens: a soft, centre-weighted wash in
+   a dedicated, luminance-pushed veil colour, painted behind the section's
+   content but in front of the canvas. Because it is drawn from `--env-veil` it
+   lifts to a near-white haze in daylight and settles to near-black after dusk,
+   so it never fights the day/night journey — it just keeps the type legible.
+   -------------------------------------------------------------------------- */
+.veil::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    92% 78% at 50% 44%,
+    color-mix(in oklab, var(--env-veil) 84%, transparent) 0%,
+    color-mix(in oklab, var(--env-veil) 64%, transparent) 44%,
+    color-mix(in oklab, var(--env-veil) 32%, transparent) 70%,
+    transparent 100%
+  );
+}
+
+/* On a phone there are no columns to aim the planet into, so the wash has to
+   carry the whole readability guarantee: wider, denser, and centred a little
+   higher so body copy clears the lit limb at the bottom of the frame. */
+@media (max-width: 640px) {
+  .veil::before {
+    background: radial-gradient(
+      150% 92% at 50% 38%,
+      color-mix(in oklab, var(--env-veil) 92%, transparent) 0%,
+      color-mix(in oklab, var(--env-veil) 80%, transparent) 52%,
+      color-mix(in oklab, var(--env-veil) 50%, transparent) 78%,
+      transparent 100%
+    );
+  }
+}
+
+/* Deck card that has to fully occlude the cards stacked behind it — otherwise
+   their type reads through the translucent glass of the card in front. */
+.deck-front {
+  background-color: color-mix(in oklab, var(--env-veil) 82%, transparent);
 }
 
 /* Precision light sweep across a surface */

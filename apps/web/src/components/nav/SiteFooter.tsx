@@ -19,7 +19,14 @@ export default function SiteFooter() {
 
   return (
     <footer className="relative z-10 border-t border-[var(--env-line)] pb-24 pt-16 sm:pb-28 sm:pt-20">
-      <div className="mx-auto w-full max-w-[1760px] px-4 sm:px-7">
+      {/* The finale parks the sunrise planet on the horizon, so the footer's own
+          copy sits over the lit limb. The same veil colour the sections use
+          keeps the fine print readable without hiding the planet. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[color-mix(in_oklab,var(--env-veil)_62%,transparent)] via-[color-mix(in_oklab,var(--env-veil)_30%,transparent)] to-transparent"
+      />
+      <div className="relative mx-auto w-full max-w-[1760px] px-4 sm:px-7">
         <div className="grid gap-12 lg:grid-cols-[1.1fr_2fr] lg:gap-20">
           {/* Brand block */}
           <div>

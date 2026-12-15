@@ -56,7 +56,7 @@ export function LearnApp() {
               key={t}
               className={
                 i === 0
-                  ? "flex-1 border-r border-[var(--env-line)] bg-[var(--env-ink)] px-5 py-4 text-center font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--env-ink)]"
+                  ? "flex-1 border-r border-[var(--env-line)] bg-[var(--env-veil)] px-5 py-4 text-center font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--env-text)]"
                   : "flex-1 border-r border-[var(--env-line)] px-5 py-4 text-center font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--env-text-soft)] last:border-r-0"
               }
             >
@@ -126,7 +126,7 @@ export function LearnApp() {
         ].map((col, ci) => (
           <div
             key={col.title}
-            className="bg-[color-mix(in_oklab,var(--env-surface)_70%,transparent)] p-7 backdrop-blur-md"
+            className="bg-[color-mix(in_oklab,var(--env-veil)_80%,transparent)] p-7 backdrop-blur-md"
             data-reveal
             style={{ "--reveal-delay": `${ci * 90}ms` } as CSSProperties}
           >

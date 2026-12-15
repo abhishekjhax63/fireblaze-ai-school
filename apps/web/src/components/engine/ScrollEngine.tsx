@@ -51,6 +51,7 @@ export default function ScrollEngine() {
     /* ---------------------------------------- velocity decay rAF (shared) */
     let raf = 0;
     let prev = performance.now();
+    let frames = 0;
     const decay = (now: number) => {
       const dt = Math.min(64, now - prev);
       prev = now;
@@ -58,16 +59,33 @@ export default function ScrollEngine() {
       const k = Math.pow(0.0025, dt / 1000);
       smooth *= k;
       scroll.velocity = Math.max(-1, Math.min(1, smooth * 0.6));
+      // Refresh the cached spans roughly twice a second so the camera stays
+      // locked to the sections as their measured heights settle.
+      if (++frames % 30 === 0) measureSpans();
       raf = requestAnimationFrame(decay);
     };
     raf = requestAnimationFrame(decay);
 
     /* -------------------------------------------------- section tracking */
     let sectionEls: HTMLElement[] = [];
+
+    /** Re-measure document spans. Cheap (one rect per section), so it can run
+     *  on a slow cadence to absorb late layout shifts — web fonts, lazy
+     *  images and the intro overlay all change section heights after mount. */
+    const measureSpans = () => {
+      if (!sectionEls.length) return;
+      const sy = window.scrollY;
+      scroll.spans = sectionEls.map((el) => {
+        const r = el.getBoundingClientRect();
+        return { top: r.top + sy, height: r.height };
+      });
+    };
+
     const collectSections = () => {
       sectionEls = Array.from(
         document.querySelectorAll<HTMLElement>("[data-section]"),
       );
+      measureSpans();
       sceneStore.set({ total: sectionEls.length || 1 });
     };
 

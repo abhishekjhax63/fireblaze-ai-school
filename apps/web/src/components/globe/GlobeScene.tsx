@@ -1,14 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { forwardRef, useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Line } from "@react-three/drei";
 import * as THREE from "three";
 import { loadGlobeTextures, type GlobeTextures } from "@/lib/globe-textures";
 import { sampleEarth } from "@/lib/environment";
 import { pointer, scroll, type Quality } from "@/lib/scene-store";
-import { GLOBE_RADIUS, HQ, NODES, arcPoints, latLonToVec3 } from "./geo";
-import { STATIONS, smooth01 } from "./camera-path";
+import { GLOBE_RADIUS, HQ, latLonToVec3 } from "./geo";
+import { STATIONS, frameStation, smooth01 } from "./camera-path";
 import {
   atmoFragment,
   atmoVertex,
@@ -41,6 +40,7 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 export default function GlobeScene({ quality }: { quality: Quality }) {
   const [tex, setTex] = useState<GlobeTextures | null>(null);
   const globe = useRef<THREE.Group>(null);
+  const cloudRef = useRef<THREE.Mesh>(null);
   const sunRef = useRef(new THREE.Vector3(1, 0.28, -0.5));
 
   useEffect(() => {
@@ -65,6 +65,9 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
           uSpec: { value: null },
           uNight: { value: null },
           uNormal: { value: null },
+          uClouds: { value: null },
+          uCloudRot: { value: 0 },
+          uShadow: { value: quality === "high" ? 1 : 0 },
           uSun: { value: sunRef.current.clone() },
           uNightMix: { value: 0 },
           uSunWarm: { value: 0 },
@@ -119,6 +122,7 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
     earthMat.uniforms.uSpec.value = tex.spec;
     earthMat.uniforms.uNight.value = tex.night;
     earthMat.uniforms.uNormal.value = tex.normal;
+    earthMat.uniforms.uClouds.value = tex.clouds;
     earthMat.needsUpdate = true;
     cloudMat.uniforms.uMap.value = tex.clouds;
     cloudMat.needsUpdate = true;
@@ -164,6 +168,13 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
       THREE.SRGBColorSpace,
     );
     atmoMat.uniforms.uIntensity.value = 0.6 * e.rim;
+
+    // The cloud deck drifts independently. Its accumulated rotation is fed back
+    // into the surface shader so the shadows the clouds cast stay locked to
+    // them rather than sliding across the planet as it turns.
+    const cloudRot = state.clock.elapsedTime * 0.014;
+    if (cloudRef.current) cloudRef.current.rotation.y = cloudRot;
+    earthMat.uniforms.uCloudRot.value = cloudRot;
   });
 
   const hqPos = useMemo(
@@ -186,11 +197,11 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
           <sphereGeometry args={[GLOBE_RADIUS, seg, seg]} />
         </mesh>
 
-        {quality === "high" && <CloudShell material={cloudMat} seg={seg} />}
+        {quality === "high" && (
+          <CloudShell ref={cloudRef} material={cloudMat} seg={seg} />
+        )}
 
         <Marker position={hqPos} quaternion={hqQuat} />
-        {quality === "high" &&
-          NODES.map((n) => <Connection key={n.label} to={n} />)}
       </group>
 
       {/* A hairline of atmosphere: 2.2% larger than the surface, so the limb
@@ -206,25 +217,23 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
 }
 
 /* ------------------------------------------------------------------ clouds */
-function CloudShell({
-  material,
-  seg,
-}: {
-  material: THREE.ShaderMaterial;
-  seg: number;
-}) {
-  const ref = useRef<THREE.Mesh>(null);
-  useFrame((_, delta) => {
-    if (ref.current) ref.current.rotation.y += Math.min(0.05, delta) * 0.014;
-  });
+const CloudShell = forwardRef<
+  THREE.Mesh,
+  { material: THREE.ShaderMaterial; seg: number }
+>(function CloudShell({ material, seg }, ref) {
   return (
     <mesh ref={ref} scale={1.008} material={material}>
       <sphereGeometry args={[GLOBE_RADIUS, seg, seg]} />
     </mesh>
   );
-}
+});
 
 /* ------------------------------------------------------------------ marker */
+/**
+ * The Nagpur HQ marker: a single point of light sitting on the surface. No
+ * expanding rings and no connecting arcs — the planet is left clean so it reads
+ * as orbital photography rather than a network diagram.
+ */
 function Marker({
   position,
   quaternion,
@@ -232,59 +241,23 @@ function Marker({
   position: THREE.Vector3;
   quaternion: THREE.Quaternion;
 }) {
-  const ringA = useRef<THREE.Mesh>(null);
-  const ringB = useRef<THREE.Mesh>(null);
-
-  useFrame((state) => {
-    const t = state.clock.elapsedTime;
-    const pulse = (phase: number, ref: React.RefObject<THREE.Mesh | null>) => {
-      const m = ref.current;
-      if (!m) return;
-      const k = ((t + phase) % 2.8) / 2.8;
-      m.scale.setScalar(0.02 + k * 0.085);
-      (m.material as THREE.MeshBasicMaterial).opacity = (1 - k) * 0.3;
-    };
-    pulse(0, ringA);
-    pulse(1.4, ringB);
-  });
-
   return (
     <group position={position} quaternion={quaternion}>
       <mesh>
-        <sphereGeometry args={[0.012, 16, 16]} />
-        <meshBasicMaterial color="#ffffff" />
+        <sphereGeometry args={[0.011, 16, 16]} />
+        <meshBasicMaterial color="#fff5ee" />
       </mesh>
-      <mesh ref={ringA}>
-        <ringGeometry args={[0.86, 1, 48]} />
+      <mesh scale={0.05}>
+        <sphereGeometry args={[1, 16, 16]} />
         <meshBasicMaterial
           color="#ff852b"
-          side={THREE.DoubleSide}
           transparent
-          opacity={0.5}
-          blending={THREE.AdditiveBlending}
-          depthWrite={false}
-        />
-      </mesh>
-      <mesh ref={ringB}>
-        <ringGeometry args={[0.86, 1, 48]} />
-        <meshBasicMaterial
-          color="#ff852b"
-          side={THREE.DoubleSide}
-          transparent
-          opacity={0.4}
+          opacity={0.28}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
         />
       </mesh>
     </group>
-  );
-}
-
-/* -------------------------------------------------------------- connection */
-function Connection({ to }: { to: { lat: number; lon: number } }) {
-  const points = useMemo(() => arcPoints(HQ, to), [to]);
-  return (
-    <Line points={points} color="#dbe8ff" lineWidth={1} transparent opacity={0.18} />
   );
 }
 
@@ -344,26 +317,49 @@ function Stars() {
 
 /* --------------------------------------------------------------- camera rig */
 function Rig({ group }: { group: React.RefObject<THREE.Group | null> }) {
-  const { camera } = useThree();
+  const { camera, size } = useThree();
   const pos = useRef(new THREE.Vector3(3.2, 0.5, -2.3));
   const look = useRef(new THREE.Vector3(0, 0, 0));
   const fov = useRef(34);
+  const aspect = useRef(1.6);
 
   useFrame((state, delta) => {
     const d = Math.min(0.05, delta);
     const n = STATIONS.length - 1;
-    const f = clamp01(scroll.progress) * n;
+
+    // Anchor the choreography to the sections themselves. Fractional position
+    // `f` is "which station the viewport centre is inside"; station i holds
+    // through the first half of its section, then eases into i+1, so every
+    // section gets its designed composition regardless of how tall it is.
+    const spans = scroll.spans;
+    let f: number;
+    if (spans.length >= 2) {
+      const centre = scroll.y + size.height * 0.5;
+      let i = 0;
+      for (let k = 0; k < spans.length; k++) if (centre >= spans[k].top) i = k;
+      i = Math.min(i, n - 1);
+      const frac = clamp01((centre - spans[i].top) / Math.max(1, spans[i].height));
+      f = Math.min(n, i + smooth01(clamp01((frac - 0.5) * 2)));
+    } else {
+      f = clamp01(scroll.progress) * n;
+    }
+
     const i = Math.min(n - 1, Math.floor(f));
     const local = smooth01(f - i);
     const a = STATIONS[i];
     const b = STATIONS[i + 1];
 
-    const r = THREE.MathUtils.lerp(a.r, b.r, local);
+    // Ease the measured aspect so a resize never snaps the framing.
+    aspect.current += (size.width / size.height - aspect.current) * 0.12;
+    const fa = frameStation(a, aspect.current);
+    const fb = frameStation(b, aspect.current);
+
+    const r = THREE.MathUtils.lerp(fa.r, fb.r, local);
     const phi = THREE.MathUtils.lerp(a.phi, b.phi, local);
-    const panX = THREE.MathUtils.lerp(a.panX, b.panX, local);
-    const panY = THREE.MathUtils.lerp(a.panY, b.panY, local);
+    const panX = THREE.MathUtils.lerp(fa.panX, fb.panX, local);
+    const panY = THREE.MathUtils.lerp(fa.panY, fb.panY, local);
     const targetFov =
-      THREE.MathUtils.lerp(a.fov, b.fov, local) + scroll.velocity * 2.2;
+      THREE.MathUtils.lerp(fa.fov, fb.fov, local) + scroll.velocity * 2.2;
 
     // Continuous slow orbit so the planet is never static between sections.
     const t = state.clock.elapsedTime;

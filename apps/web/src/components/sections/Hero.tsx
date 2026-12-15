@@ -27,6 +27,7 @@ export function Hero() {
       id="home"
       index={1}
       phase={0}
+      veil={false}
       className="flex min-h-[100svh] items-center overflow-hidden pt-32 pb-28 sm:pt-36 sm:pb-32"
       containerClassName="max-w-[1760px]"
     >

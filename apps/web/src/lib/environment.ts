@@ -75,7 +75,7 @@ export const STAGES: Stage[] = [
 const LIGHT = {
   ink: [242, 246, 251] as RGB,
   text: [13, 20, 32] as RGB,
-  textSoft: [13, 20, 32, 0.62] as RGBA,
+  textSoft: [13, 20, 32, 0.74] as RGBA,
   surface: [255, 255, 255, 0.5] as RGBA,
   glassBorder: [255, 255, 255, 0.72] as RGBA,
   glassHi: [255, 255, 255, 0.9] as RGBA,
@@ -86,7 +86,7 @@ const LIGHT = {
 const DARK = {
   ink: [5, 8, 16] as RGB,
   text: [240, 245, 255] as RGB,
-  textSoft: [222, 232, 255, 0.68] as RGBA,
+  textSoft: [222, 232, 255, 0.76] as RGBA,
   surface: [16, 22, 40, 0.46] as RGBA,
   glassBorder: [255, 255, 255, 0.16] as RGBA,
   glassHi: [255, 255, 255, 0.26] as RGBA,
@@ -100,6 +100,19 @@ const smoothstep = (edge0: number, edge1: number, x: number) => {
   const t = clamp01((x - edge0) / Math.max(1e-6, edge1 - edge0));
   return t * t * (3 - 2 * t);
 };
+
+/**
+ * The readability wash runs on its own, wider-spaced daylight/night poles.
+ *
+ * `--env-ink` and `--env-text` are both plain lerps of the same `tone`, so
+ * around mid-journey they cross: for a stretch of the scroll the ink, the text
+ * and the sky are all the same mid-grey, and secondary copy over a sunlit limb
+ * simply disappears. The wash therefore does not lerp between those two ends —
+ * it is pushed to a near-white / near-black pair either side of a narrow band
+ * at `tone = 0.5`, so whatever the type is doing, its backdrop is an extreme.
+ */
+const VEIL_LIGHT: RGB = [248, 250, 253];
+const VEIL_DARK: RGB = [6, 9, 17];
 
 const mixRGB = (a: RGB, b: RGB, t: number): RGB => [
   lerp(a[0], b[0], t),
@@ -160,10 +173,20 @@ export function sampleEnvironment(progress: number): EnvState {
   // mid-tone glass at exactly the point the journey is most cinematic, and
   // contrast falls below WCAG AA.
   const tone = smoothstep(0.3, 0.72, darkness);
+  // Type and the wash both ride far narrower bands than the rest of the
+  // palette. Lerping them across the whole journey parks them at the same
+  // mid-grey as the sky for a long stretch of scroll, which is exactly where
+  // secondary copy vanishes over a sunlit limb. A crisp flip keeps the type
+  // near-black or near-white; the wash flips the other way at very nearly a
+  // step, so its backdrop is an extreme for as long as the type is anywhere
+  // near the middle.
+  const toneType = smoothstep(0.46, 0.56, tone);
+  const toneVeil = smoothstep(0.49, 0.51, tone);
 
-  const text = mixRGB(LIGHT.text, DARK.text, tone);
+  const text = mixRGB(LIGHT.text, DARK.text, toneType);
   const ink = mixRGB(LIGHT.ink, DARK.ink, tone);
-  const textSoft = mixRGBA(LIGHT.textSoft, DARK.textSoft, tone);
+  const veil = mixRGB(VEIL_LIGHT, VEIL_DARK, toneVeil);
+  const textSoft = mixRGBA(LIGHT.textSoft, DARK.textSoft, toneType);
   const surface = mixRGBA(LIGHT.surface, DARK.surface, darkness);
   const glassBorder = mixRGBA(LIGHT.glassBorder, DARK.glassBorder, darkness);
   const glassHi = mixRGBA(LIGHT.glassHi, DARK.glassHi, darkness);
@@ -178,6 +201,7 @@ export function sampleEnvironment(progress: number): EnvState {
       "--env-glow-outer": rgb(edge),
       "--env-focus": `${focus.toFixed(1)}%`,
       "--env-ink": rgb(ink),
+      "--env-veil": rgb(veil),
       "--env-text": rgb(text),
       "--env-text-soft": rgba(textSoft),
       "--env-surface": rgba(surface),

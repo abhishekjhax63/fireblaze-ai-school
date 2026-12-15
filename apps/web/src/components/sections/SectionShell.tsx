@@ -16,6 +16,7 @@ export function SectionShell({
   phase,
   className,
   containerClassName,
+  veil = true,
   children,
 }: {
   id?: string;
@@ -23,6 +24,9 @@ export function SectionShell({
   phase: 0 | 1 | 2 | 3 | 4;
   className?: string;
   containerClassName?: string;
+  /** Paint the centre-weighted readability wash behind the content. Off for
+   *  the hero and the sunrise finale, where the planet *is* the composition. */
+  veil?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -31,7 +35,11 @@ export function SectionShell({
       data-section=""
       data-phase={phase}
       data-index={index}
-      className={cn("relative py-20 sm:py-28 lg:py-32", className)}
+      className={cn(
+        "relative py-20 sm:py-28 lg:py-32",
+        veil && "veil",
+        className,
+      )}
     >
       <div
         className={cn(

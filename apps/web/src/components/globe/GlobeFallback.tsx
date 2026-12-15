@@ -12,9 +12,6 @@
  * journey as the page scrolls. It just does it without a single shader.
  */
 
-const MERIDIANS = [-0.72, -0.5, -0.26, 0, 0.26, 0.5, 0.72];
-const PARALLELS = [-0.66, -0.36, 0, 0.36, 0.66];
-
 /** Deterministic city lights — a fixed seed keeps SSR and hydration identical. */
 const LIGHTS = (() => {
   let seed = 20261215;
@@ -83,7 +80,8 @@ export default function GlobeFallback() {
             clipPath="url(#fb-disc)"
             transform="translate(300 300) scale(0.8) translate(-450 -450)"
           >
-            {/* landmasses */}
+            {/* landmasses — no graticule: a grid would make the planet read as a
+                wireframe diagram rather than a photographed world. */}
             <g
               fill="url(#fb-land)"
               style={{ opacity: "calc(0.94 - var(--env-darkness, 0) * 0.6)" }}
@@ -92,33 +90,6 @@ export default function GlobeFallback() {
               <path d="M470 210 q90 -20 150 34 q46 42 20 96 q-28 58 -110 44 q-70 -12 -78 -84 q-6 -60 18 -90z" />
               <path d="M560 470 q70 10 92 70 q18 52 -40 76 q-64 26 -104 -22 q-34 -42 4 -86 q26 -32 48 -38z" />
               <path d="M330 170 q60 -18 96 22 q30 36 -6 70 q-42 38 -92 10 q-44 -26 -22 -64 q10 -18 24 -38z" />
-            </g>
-
-            {/* graticule */}
-            <g
-              fill="none"
-              stroke="rgba(226,240,255,0.2)"
-              strokeWidth="1"
-              style={{ opacity: "calc(1 - var(--env-darkness, 0) * 0.65)" }}
-            >
-              {MERIDIANS.map((m) => (
-                <ellipse
-                  key={m}
-                  cx="450"
-                  cy="450"
-                  rx={Math.abs(300 * m) + 0.001}
-                  ry="300"
-                />
-              ))}
-              {PARALLELS.map((p) => (
-                <ellipse
-                  key={p}
-                  cx="450"
-                  cy={450 + p * 300}
-                  rx={300 * Math.sqrt(1 - p * p)}
-                  ry={300 * 0.16}
-                />
-              ))}
             </g>
           </g>
 

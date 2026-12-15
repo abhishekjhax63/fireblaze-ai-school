@@ -195,8 +195,8 @@ function ProgramDeckCard({
     >
       <div
         className={cn(
-          "flex h-full flex-col rounded-[var(--radius-xl)] p-7",
-          featured ? "glass-deep" : "glass",
+          "relative flex h-full flex-col rounded-[var(--radius-xl)] p-7",
+          featured ? "glass-deep deck-front" : "glass",
         )}
       >
         {featured && (
