@@ -12,16 +12,16 @@ import { MagneticButton } from "@/components/ui/MagneticButton";
 import { SectionHead, SectionShell } from "./SectionShell";
 
 /**
- * 09 — Events, the Tech League and industry engagements.
+ * 10 — Events, the Tech League and industry engagements.
  *
  * The Tech League format, the guest lectures and every corporate and campus
  * engagement are the published records; dates and organisers are as reported.
  */
 export function EventsSection() {
   return (
-    <SectionShell id="events" index={9} phase={3}>
+    <SectionShell id="events" index={10} phase={3}>
       <SectionHead
-        index={9}
+        index={10}
         eyebrow="Events · Tech League"
         title={
           <>

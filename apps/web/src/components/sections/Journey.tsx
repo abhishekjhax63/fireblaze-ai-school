@@ -4,7 +4,7 @@ import { JOURNEY } from "@/lib/programs";
 import { SectionHead, SectionShell } from "./SectionShell";
 
 /**
- * 05 — The learning journey.
+ * 06 — The learning journey.
  *
  * Fireblaze's five-stage model, presented as a single horizontal timeline on
  * large screens (the connector line threads the numbered nodes) and as a
@@ -12,9 +12,9 @@ import { SectionHead, SectionShell } from "./SectionShell";
  */
 export function Journey() {
   return (
-    <SectionShell id="journey" index={5} phase={2}>
+    <SectionShell id="journey" index={6} phase={2}>
       <SectionHead
-        index={5}
+        index={6}
         eyebrow="The learning journey"
         title={
           <>

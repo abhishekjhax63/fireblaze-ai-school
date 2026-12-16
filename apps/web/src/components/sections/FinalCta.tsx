@@ -10,7 +10,7 @@ const reveal = (ms: number) =>
   ({ "--reveal-delay": `${ms}ms` }) as CSSProperties;
 
 /**
- * 14 — The Next Sunrise.
+ * 15 — The Next Sunrise.
  *
  * The journey closes as the sun comes back: the deep-midnight glass lifts, a
  * warm flare rises off the bottom centre where station 14 aims the terminator,
@@ -19,7 +19,7 @@ const reveal = (ms: number) =>
  */
 export function FinalCta() {
   return (
-    <SectionShell id="start" index={14} phase={4} className="overflow-hidden pb-36">
+    <SectionShell id="start" index={15} phase={4} className="overflow-hidden pb-36">
       {/* Sunrise flare + horizon glow, behind the copy. */}
       <div
         aria-hidden

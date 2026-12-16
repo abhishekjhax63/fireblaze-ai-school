@@ -250,7 +250,7 @@ export function sampleEnvironment(progress: number): EnvState {
 type EarthKey = {
   p: number;
   /** Fraction of one solar revolution around the planet: 0 = fully lit from the
-   *  viewer's side, 0.5 = mostly shaded, 1 = lit again. */
+   *  viewer's side, 0.5 = the terminator on the visible limb, 1 = fully dark. */
   sweep: number;
   /** Warmth of the sunlight, 0..1 — neutral at noon, amber through the
    *  terminator. */
@@ -264,33 +264,45 @@ type EarthKey = {
   /** Atmospheric limb intensity multiplier. */
   rim: number;
   /**
-   * Brand transformation, 0..1. The single scroll-driven value that carries the
-   * planet from real orbital photography (0) to the Fireblaze orange-and-ivory
-   * surface (1). It is monotonic across the journey so the recolour is
-   * continuous and fully reversible, and it is what the connection network
-   * fades in on.
+   * How eager the sun is to enter the frame, 0..1. The lens flare itself is
+   * gated by real geometry — the sun has to actually be inside the frustum —
+   * but this decides whether the scene is *composed* to look toward it.
    */
-  brand: number;
+  flare: number;
 };
 
+/**
+ * One key per scene, so the planet's lighting and the camera's eight-scene
+ * journey can never disagree about what time of day it is. The values are
+ * deliberately physical: `sweep` is a real rotation of the solar direction, so
+ * the terminator is a lighting result rather than a fade, and the lit fraction
+ * of the visible disc falls out of the geometry.
+ */
 const EARTH_KEYS: EarthKey[] = [
-  { p: 0.0, sweep: 0.0, warm: 0.2, night: 0.0, stars: 0.0, atmo: [126, 176, 255], rim: 0.9, brand: 0.0 },
-  { p: 0.14, sweep: 0.05, warm: 0.34, night: 0.15, stars: 0.0, atmo: [120, 172, 255], rim: 0.95, brand: 0.04 },
-  { p: 0.26, sweep: 0.09, warm: 0.5, night: 0.32, stars: 0.02, atmo: [118, 170, 255], rim: 1.0, brand: 0.2 },
-  { p: 0.38, sweep: 0.17, warm: 0.74, night: 0.55, stars: 0.08, atmo: [126, 170, 250], rim: 1.05, brand: 0.44 },
-  { p: 0.52, sweep: 0.3, warm: 1.0, night: 0.88, stars: 0.4, atmo: [150, 172, 242], rim: 1.1, brand: 0.7 },
-  { p: 0.66, sweep: 0.42, warm: 0.5, night: 1.0, stars: 0.82, atmo: [96, 130, 220], rim: 0.95, brand: 0.9 },
-  { p: 0.8, sweep: 0.5, warm: 0.18, night: 1.0, stars: 1.0, atmo: [70, 100, 200], rim: 0.8, brand: 0.97 },
-  { p: 0.92, sweep: 0.32, warm: 0.9, night: 0.9, stars: 0.6, atmo: [130, 168, 245], rim: 1.05, brand: 1.0 },
-  { p: 1.0, sweep: 0.12, warm: 0.72, night: 0.6, stars: 0.16, atmo: [132, 174, 250], rim: 0.95, brand: 0.94 },
+  // Arrival — noon over the visible face.
+  { p: 0, sweep: 0.0, warm: 0.18, night: 0.0, stars: 0.0, atmo: [126, 176, 255], rim: 0.9, flare: 0.0 },
+  // Orbital movement — the sun slides toward the limb.
+  { p: 1 / 7, sweep: 0.05, warm: 0.32, night: 0.1, stars: 0.0, atmo: [120, 172, 255], rim: 0.95, flare: 0.15 },
+  // Continental flyover — late afternoon over the geography.
+  { p: 2 / 7, sweep: 0.11, warm: 0.46, night: 0.26, stars: 0.02, atmo: [118, 170, 255], rim: 1.0, flare: 0.25 },
+  // Golden horizon — low sun, warm rim, the terminator coming into frame.
+  { p: 3 / 7, sweep: 0.22, warm: 0.8, night: 0.5, stars: 0.06, atmo: [128, 172, 250], rim: 1.06, flare: 0.6 },
+  // Sunset — the terminator across the disc, strongest warm scattering.
+  { p: 4 / 7, sweep: 0.42, warm: 1.0, night: 0.85, stars: 0.34, atmo: [154, 176, 240], rim: 1.12, flare: 1.0 },
+  // Blue hour — a thin lit crescent, deep blue limb, city lights coming up.
+  { p: 5 / 7, sweep: 0.62, warm: 0.44, night: 1.0, stars: 0.8, atmo: [96, 130, 220], rim: 0.96, flare: 0.3 },
+  // Midnight — the night side; cities and stars, a faint blue edge.
+  { p: 6 / 7, sweep: 0.84, warm: 0.16, night: 1.0, stars: 1.0, atmo: [70, 100, 200], rim: 0.82, flare: 0.0 },
+  // Sunrise — the sun re-emerging from behind the planet, backlit limb.
+  { p: 1.0, sweep: 0.795, warm: 0.95, night: 0.88, stars: 0.5, atmo: [138, 176, 246], rim: 1.18, flare: 1.0 },
 ];
 
 export type EarthState = {
-  /** Fraction of one solar revolution: 0 fully lit → 0.5 mostly shaded → 1 lit. */
+  /** Fraction of one solar revolution: 0 fully lit → 0.5 terminator on the limb. */
   sweep: number;
   /** Warmth of the sunlight, 0..1. */
   warm: number;
-  /** Depth of the shaded limb, 0..1. */
+  /** City-light emission on the night side, 0..1. */
   night: number;
   /** Star-field opacity, 0..1. */
   stars: number;
@@ -298,8 +310,8 @@ export type EarthState = {
   atmo: RGB;
   /** Atmospheric limb intensity multiplier. */
   rim: number;
-  /** Brand transformation, 0 = real photography, 1 = Fireblaze orange-and-ivory. */
-  brand: number;
+  /** How much the scene is composed toward the sun, 0..1. */
+  flare: number;
 };
 
 /** Sample the planet's lighting for a scroll progress. Continuous and reversible. */
@@ -327,6 +339,6 @@ export function sampleEarth(progress: number): EarthState {
     stars: lerp(a.stars, b.stars, t),
     atmo: mixRGB(a.atmo, b.atmo, t),
     rim: lerp(a.rim, b.rim, t),
-    brand: lerp(a.brand, b.brand, t),
+    flare: lerp(a.flare, b.flare, t),
   };
 }

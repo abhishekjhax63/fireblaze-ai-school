@@ -4,7 +4,7 @@ import { HIRING_COMPANIES, PLACEMENT } from "@/lib/content";
 import { SectionHead, SectionShell } from "./SectionShell";
 
 /**
- * 07 — Placements.
+ * 08 — Placements.
  *
  * Assistance, stated precisely. The disclaimer is part of the design, not
  * small print: Fireblaze does not offer placement guarantees, and the section
@@ -12,9 +12,9 @@ import { SectionHead, SectionShell } from "./SectionShell";
  */
 export function PlacementsSection() {
   return (
-    <SectionShell id="placements" index={7} phase={2}>
+    <SectionShell id="placements" index={8} phase={2}>
       <SectionHead
-        index={7}
+        index={8}
         eyebrow="Placements"
         title={
           <>

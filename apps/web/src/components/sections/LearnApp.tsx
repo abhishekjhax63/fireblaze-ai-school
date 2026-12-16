@@ -7,7 +7,7 @@ import { PhoneShowcase } from "@/components/learn/PhoneShowcase";
 import { SectionHead, SectionShell } from "./SectionShell";
 
 /**
- * 06 — Fireblaze Learn.
+ * 07 — Fireblaze Learn.
  *
  * The Android app, India's Skill Proof Network. Feature set, league ladder and
  * the honest Live / Next / Later roadmap are taken from the official app
@@ -15,10 +15,10 @@ import { SectionHead, SectionShell } from "./SectionShell";
  */
 export function LearnApp() {
   return (
-    <SectionShell id="learn" index={6} phase={2}>
+    <SectionShell id="learn" index={7} phase={2}>
       <div className="grid gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:items-end">
         <SectionHead
-          index={6}
+          index={7}
           eyebrow={`Fireblaze Learn · ${APP.tagline}`}
           title={
             <>

@@ -10,16 +10,16 @@ import { MagneticButton } from "@/components/ui/MagneticButton";
 import { SectionHead, SectionShell } from "./SectionShell";
 
 /**
- * 11 — Self-paced courses.
+ * 12 — Self-paced courses.
  *
  * The short, non-cohort route. Price is the current offer, with the list price
  * shown struck through, all inclusive of 18% GST.
  */
 export function SelfPaced() {
   return (
-    <SectionShell id="self-paced" index={11} phase={3}>
+    <SectionShell id="self-paced" index={12} phase={3}>
       <SectionHead
-        index={11}
+        index={12}
         eyebrow="Self-paced courses"
         title={
           <>

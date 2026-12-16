@@ -11,7 +11,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 /**
  * The section counter, exactly as in the reference: a small light plate in the
- * bottom-left reading "01 / 14" with stacked previous/next controls that glide
+ * bottom-left reading "01 / 15" with stacked previous/next controls that glide
  * to the neighbouring section.
  */
 export default function SectionIndicator() {

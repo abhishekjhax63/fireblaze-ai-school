@@ -4,16 +4,16 @@ import { CAMPUSX } from "@/lib/content";
 import { SectionHead, SectionShell } from "./SectionShell";
 
 /**
- * 08 — CampusX.
+ * 09 — CampusX.
  *
  * The Campus Ambassador program. What exists today is separated from what is
  * proposed for this redesign, with the distinction stated on the page.
  */
 export function CampusX() {
   return (
-    <SectionShell id="campusx" index={8} phase={3}>
+    <SectionShell id="campusx" index={9} phase={3}>
       <SectionHead
-        index={8}
+        index={9}
         eyebrow="CampusX · Ambassadors"
         title={
           <>

@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
  *
  * Every landing section is registered here so the ScrollEngine can track which
  * one owns the viewport and which environment phase it should drive. The index
- * is explicit rather than derived, so the "01 / 14" markers always agree with
+ * is explicit rather than derived, so the "01 / 15" markers always agree with
  * the DOM order even if a section is moved.
  */
 export function SectionShell({
@@ -56,7 +56,7 @@ export function SectionShell({
 /** Section heading block: index marker, eyebrow, headline, optional lede. */
 export function SectionHead({
   index,
-  total = 14,
+  total = 15,
   eyebrow,
   title,
   lede,

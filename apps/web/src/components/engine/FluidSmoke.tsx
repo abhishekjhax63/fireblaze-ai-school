@@ -40,27 +40,49 @@ export default function FluidSmoke() {
     // simulation and dye resolution.
     const lowPower = detectQuality() === "low";
 
-    const sim = createFluidSimulation(canvas, {
-      simResolution: lowPower ? 96 : 160,
-      dyeResolution: lowPower ? 256 : 384,
-      splatRadius: lowPower ? 0.3 : 0.22,
-      getDarkness: () => {
-        // Read the inline custom property rather than getComputedStyle: the
-        // environment owns it on the root element, so this is a cheap string
-        // read with no style recalculation in the frame loop.
-        const raw = document.documentElement.style.getPropertyValue(
-          "--env-darkness",
-        );
-        const v = parseFloat(raw);
-        return Number.isFinite(v) ? v : 0;
-      },
-    });
+    let sim: ReturnType<typeof createFluidSimulation> = null;
+    let observer: MutationObserver | null = null;
 
-    if (!sim) {
-      setFailed(true);
-      return;
+    const start = () => {
+      sim = createFluidSimulation(canvas, {
+        simResolution: lowPower ? 96 : 160,
+        dyeResolution: lowPower ? 256 : 384,
+        splatRadius: lowPower ? 0.3 : 0.22,
+        getDarkness: () => {
+          // Read the inline custom property rather than getComputedStyle: the
+          // environment owns it on the root element, so this is a cheap string
+          // read with no style recalculation in the frame loop.
+          const raw = document.documentElement.style.getPropertyValue(
+            "--env-darkness",
+          );
+          const v = parseFloat(raw);
+          return Number.isFinite(v) ? v : 0;
+        },
+      });
+      if (!sim) setFailed(true);
+    };
+
+    // The loading sequence already owns a WebGL canvas; running the simulation
+    // underneath a full-screen overlay would only steal frames from it. Wait
+    // until the intro releases the document, then start.
+    const root = document.documentElement;
+    if (root.classList.contains("fb-intro")) {
+      observer = new MutationObserver(() => {
+        if (!root.classList.contains("fb-intro")) {
+          observer?.disconnect();
+          observer = null;
+          start();
+        }
+      });
+      observer.observe(root, { attributes: true, attributeFilter: ["class"] });
+    } else {
+      start();
     }
-    return () => sim.destroy();
+
+    return () => {
+      observer?.disconnect();
+      sim?.destroy();
+    };
   }, [reduced, failed]);
 
   if (reduced || failed) return null;

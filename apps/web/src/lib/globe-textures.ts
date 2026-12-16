@@ -31,6 +31,8 @@ export type GlobeTextures = {
   lights: THREE.Texture;
   /** Alpha-masked cloud deck (white RGB, coverage in alpha). */
   clouds: THREE.Texture;
+  /** Tangent-space relief for the surface — coastlines, shelves, ranges. */
+  normal: THREE.Texture;
 };
 
 const SOURCES: Record<Quality, Record<keyof GlobeTextures, string>> = {
@@ -39,12 +41,14 @@ const SOURCES: Record<Quality, Record<keyof GlobeTextures, string>> = {
     water: "/textures/earth_water_4k.webp",
     lights: "/textures/earth_lights_2048.png",
     clouds: "/textures/earth_clouds_2048.webp",
+    normal: "/textures/earth_normal_2048.jpg",
   },
   low: {
     color: "/textures/earth_color_2048.webp",
     water: "/textures/earth_water_2048.webp",
     lights: "/textures/earth_lights_2048.png",
     clouds: "/textures/earth_clouds_2048.webp",
+    normal: "/textures/earth_normal_2048.jpg",
   },
 };
 

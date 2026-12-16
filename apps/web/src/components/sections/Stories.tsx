@@ -2,7 +2,7 @@ import { MemoryWall } from "@/components/gallery/MemoryWall";
 import { SectionHead, SectionShell } from "./SectionShell";
 
 /**
- * 12 — Real photography.
+ * 13 — Real photography.
  *
  * A floating memory wall of genuine Fireblaze photographs — classroom
  * batches, events, workshops, campus sessions. Nothing is fabricated: only
@@ -11,9 +11,9 @@ import { SectionHead, SectionShell } from "./SectionShell";
  */
 export function Stories() {
   return (
-    <SectionShell id="stories" index={12} phase={4}>
+    <SectionShell id="stories" index={13} phase={4}>
       <SectionHead
-        index={12}
+        index={13}
         eyebrow="Inside Fireblaze"
         title={
           <>

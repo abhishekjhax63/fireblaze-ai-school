@@ -5,17 +5,17 @@ import { MagneticButton } from "@/components/ui/MagneticButton";
 import { SectionHead, SectionShell } from "./SectionShell";
 
 /**
- * 10 — Partnerships.
+ * 11 — Partnerships.
  *
  * MOU-based college collaboration on one side, the hiring network on the
  * other. Names are the verified partner and hiring lists.
  */
 export function Partners() {
   return (
-    <SectionShell id="partners" index={10} phase={3}>
+    <SectionShell id="partners" index={11} phase={3}>
       <div className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
         <SectionHead
-          index={10}
+          index={11}
           eyebrow="Partnerships"
           title={
             <>

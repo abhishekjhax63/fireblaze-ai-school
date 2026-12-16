@@ -10,7 +10,7 @@ const GROUPS = ["All", ...FAQ_GROUPS] as const;
 type Group = (typeof GROUPS)[number];
 
 /**
- * 13 — FAQ · the deep-ember turn of the journey.
+ * 14 — FAQ · the deep-ember turn of the journey.
  *
  * Split so the two elements never touch: the left two-fifths are deliberately
  * left empty for the ivory-and-orange Earth that station 13's camera aims
@@ -25,7 +25,7 @@ export function FaqSection() {
   return (
     <SectionShell
       id="faq"
-      index={13}
+      index={14}
       phase={4}
       containerClassName="max-w-[1520px]"
     >
@@ -35,7 +35,7 @@ export function FaqSection() {
 
         <div className="glass-deep rounded-[var(--radius-xl)] p-6 sm:p-9 lg:p-11">
           <SectionHead
-            index={13}
+            index={14}
             eyebrow="FAQ"
             title={
               <>

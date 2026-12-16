@@ -1,20 +1,21 @@
 "use client";
 
-import { forwardRef, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { loadGlobeTextures, type GlobeTextures } from "@/lib/globe-textures";
 import { sampleEarth } from "@/lib/environment";
 import { pointer, scroll, type Quality } from "@/lib/scene-store";
 import { GLOBE_RADIUS } from "./geo";
-import ConnectionNetwork from "./ConnectionNetwork";
-import { STATIONS, frameStation, smooth01 } from "./camera-path";
+import { SCENES, frameStation, sceneFraction } from "./camera-path";
 import {
   atmoFragment,
   atmoVertex,
   cloudFragment,
   earthFragment,
   earthVertex,
+  flareFragment,
+  flareVertex,
   starFragment,
   starVertex,
 } from "./shaders";
@@ -26,26 +27,30 @@ const _dir = new THREE.Vector3();
 const _right = new THREE.Vector3();
 const _up = new THREE.Vector3();
 const _sun = new THREE.Vector3();
+const _sunView = new THREE.Vector3();
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 /**
  * The persistent Fireblaze Earth.
  *
  * Mounted once for the whole site and never unmounted between sections. The
- * camera travels around a photoreal planet: the NASA Blue Marble surface, lit
- * by a single sun whose direction rides the scroll so the visible face moves
- * from full daylight through sunset into a real night side and back out into
- * sunrise. City lights come up on the dark side, an independent cloud deck
- * drifts above the surface, the ocean carries a specular glint, the limb is a
- * thin blue scattering rim, and the star field fades in as the environment
- * darkens. Nothing here is recoloured — the continents stay photographic.
+ * camera flies an eight-scene orbital journey around a photoreal planet: the
+ * NASA Blue Marble surface with its relief map, lit by a single sun whose
+ * direction is rotated by the scroll, so the visible face travels from noon
+ * through a real terminator into a night side with city lights, and back out
+ * into a sunrise behind the planet. An independent cloud deck drifts above the
+ * surface and shadows it, the ocean carries a specular glint, the limb is a
+ * thin blue scattering rim, the star field fades in as the exposure drops, and
+ * a controlled flare appears only when the sun is actually in frame.
  */
 export default function GlobeScene({ quality }: { quality: Quality }) {
   const [tex, setTex] = useState<GlobeTextures | null>(null);
   const globe = useRef<THREE.Group>(null);
   const cloudRef = useRef<THREE.Mesh>(null);
   const sunRef = useRef(new THREE.Vector3(1, 0.28, -0.5));
+  const flareRef = useRef(0);
 
   useEffect(() => {
     let alive = true;
@@ -69,21 +74,15 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
           uWater: { value: null },
           uClouds: { value: null },
           uLights: { value: null },
+          uNormal: { value: null },
           uCloudRot: { value: 0 },
           uShadow: { value: quality === "high" ? 1 : 0 },
+          uRelief: { value: quality === "high" ? 1 : 0 },
           uSun: { value: sunRef.current.clone() },
           uNightMix: { value: 0 },
-          uSunWarm: { value: 0.2 },
+          uSunWarm: { value: 0.18 },
           uAtmo: { value: 0.4 },
           uAtmoColor: { value: new THREE.Color("#7eb0ff") },
-          // Brand transformation + the Fireblaze Earth palette.
-          uBrand: { value: 0 },
-          uOcean: { value: new THREE.Color("#e54b1d") },
-          uOceanShadow: { value: new THREE.Color("#a92b12") },
-          uOceanHi: { value: new THREE.Color("#ff7945") },
-          uLand: { value: new THREE.Color("#fff0d5") },
-          uLandShadow: { value: new THREE.Color("#d8c3a6") },
-          uBrandAtmo: { value: new THREE.Color("#ffe3bc") },
         },
       }),
     [quality],
@@ -97,9 +96,8 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
         uniforms: {
           uMap: { value: null },
           uSun: { value: sunRef.current.clone() },
-          uSunWarm: { value: 0.2 },
-          uOpacity: { value: quality === "low" ? 0.0 : 0.42 },
-          uBrand: { value: 0 },
+          uSunWarm: { value: 0.18 },
+          uOpacity: { value: quality === "low" ? 0.0 : 0.46 },
         },
         transparent: true,
         depthWrite: false,
@@ -115,7 +113,7 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
         uniforms: {
           uColor: { value: new THREE.Color("#7eb0ff") },
           uSun: { value: sunRef.current.clone() },
-          uSunWarm: { value: 0.2 },
+          uSunWarm: { value: 0.18 },
           uIntensity: { value: 0.5 },
         },
         transparent: true,
@@ -132,6 +130,7 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
     earthMat.uniforms.uWater.value = tex.water;
     earthMat.uniforms.uClouds.value = tex.clouds;
     earthMat.uniforms.uLights.value = tex.lights;
+    earthMat.uniforms.uNormal.value = tex.normal;
     earthMat.needsUpdate = true;
     cloudMat.uniforms.uMap.value = tex.clouds;
     cloudMat.needsUpdate = true;
@@ -139,14 +138,21 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
 
   useFrame((state) => {
     const p = clamp01(scroll.progress);
-    const e = sampleEarth(p);
+    // The planet's lighting is sampled from the same section-anchored fraction
+    // the camera flies, so the terminator lands on the scene it was composed
+    // for however tall that section is. Falling back to raw progress keeps the
+    // lighting continuous before the section spans have been measured.
+    const f = sceneFraction(scroll.spans, scroll.y + state.size.height * 0.5);
+    const e = sampleEarth(
+      scroll.spans.length >= 2 ? f / (SCENES.length - 1) : p,
+    );
 
     // The sun arcs *relative to the camera*, so the terminator always lands
-    // where the section's composition can afford it however far the camera has
-    // travelled around the planet. Because it is a real light direction rather
-    // than a fade, the visible face genuinely rolls from full daylight (sweep
-    // 0) through sunset into a true night side (sweep 0.5) and back out — which
-    // is what lets the city lights and the star field appear at all.
+    // where the scene's composition can afford it however far the camera has
+    // travelled around the planet. Because it is a real light direction and not
+    // a fade, the visible face genuinely rolls from full daylight through
+    // sunset into a true night side and back out — which is what lets the city
+    // lights and the star field appear at all.
     const a = e.sweep * Math.PI;
     const ca = Math.cos(a);
     const sa = Math.sin(a);
@@ -160,8 +166,7 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
     (earthMat.uniforms.uSun.value as THREE.Vector3).copy(sun);
     earthMat.uniforms.uSunWarm.value = e.warm;
     earthMat.uniforms.uNightMix.value = e.night;
-    earthMat.uniforms.uBrand.value = e.brand;
-    earthMat.uniforms.uAtmo.value = 0.26 + 0.44 * (1 - e.night * 0.65);
+    earthMat.uniforms.uAtmo.value = 0.24 + 0.42 * (1 - e.night * 0.6);
     (earthMat.uniforms.uAtmoColor.value as THREE.Color).setRGB(
       e.atmo[0] / 255,
       e.atmo[1] / 255,
@@ -171,20 +176,18 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
 
     (cloudMat.uniforms.uSun.value as THREE.Vector3).copy(sun);
     cloudMat.uniforms.uSunWarm.value = e.warm;
-    cloudMat.uniforms.uBrand.value = e.brand;
 
     (atmoMat.uniforms.uSun.value as THREE.Vector3).copy(sun);
     atmoMat.uniforms.uSunWarm.value = e.warm;
-    // The scattering limb warms from sky blue to the brand's peach as the
-    // planet transforms, so the halo belongs to the same surface as the globe.
-    const ba = e.brand;
     (atmoMat.uniforms.uColor.value as THREE.Color).setRGB(
-      (e.atmo[0] * (1 - ba) + 255 * ba) / 255,
-      (e.atmo[1] * (1 - ba) + 227 * ba) / 255,
-      (e.atmo[2] * (1 - ba) + 188 * ba) / 255,
+      e.atmo[0] / 255,
+      e.atmo[1] / 255,
+      e.atmo[2] / 255,
       THREE.SRGBColorSpace,
     );
-    atmoMat.uniforms.uIntensity.value = 0.5 * e.rim;
+    atmoMat.uniforms.uIntensity.value = 0.46 * e.rim;
+
+    flareRef.current = e.flare;
 
     // The cloud deck drifts independently. Its accumulated rotation is fed back
     // into the surface shader so the shadows the clouds cast stay locked to
@@ -202,6 +205,8 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
 
       <Rig group={globe} />
 
+      <LensFlare sunRef={sunRef} flareRef={flareRef} />
+
       <group ref={globe} rotation={[0.18, -0.6, 0]}>
         <mesh material={earthMat}>
           <sphereGeometry args={[GLOBE_RADIUS, seg, seg]} />
@@ -210,10 +215,6 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
         {quality === "high" && (
           <CloudShell ref={cloudRef} material={cloudMat} seg={seg} />
         )}
-
-        {/* The connection network rides with the planet, so it rotates with it
-            and is occluded by it exactly as the surface is. */}
-        <ConnectionNetwork quality={quality} />
       </group>
 
       {/* A hairline of atmosphere: 1.2% larger than the surface, so the limb
@@ -227,16 +228,19 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
 }
 
 /* ------------------------------------------------------------------ clouds */
-const CloudShell = forwardRef<
-  THREE.Mesh,
-  { material: THREE.ShaderMaterial; seg: number }
->(function CloudShell({ material, seg }, ref) {
-  return (
-    <mesh ref={ref} scale={1.008} material={material}>
-      <sphereGeometry args={[GLOBE_RADIUS, seg, seg]} />
-    </mesh>
-  );
-});
+const CloudShell = ({
+  material,
+  seg,
+  ref,
+}: {
+  material: THREE.ShaderMaterial;
+  seg: number;
+  ref: React.RefObject<THREE.Mesh | null>;
+}) => (
+  <mesh ref={ref} scale={1.008} material={material}>
+    <sphereGeometry args={[GLOBE_RADIUS, seg, seg]} />
+  </mesh>
+);
 
 /* ------------------------------------------------------------------ stars */
 
@@ -244,12 +248,12 @@ const CloudShell = forwardRef<
  * The star field that becomes the planet's backdrop at night.
  *
  * A distant shell of size-attenuated points — real stars are pinpricks, not
- * glowing discs. Its opacity is driven by the environment timeline, so it fades
- * up as the scene's exposure drops and is invisible in daylight, exactly as an
+ * glowing discs. Its opacity is driven by the journey timeline, so it fades up
+ * as the scene's exposure drops and is invisible in daylight, exactly as an
  * orbital camera would see it.
  */
 function StarField({ quality }: { quality: Quality }) {
-  const { gl } = useThree();
+  const { gl, size } = useThree();
   const mat = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -293,10 +297,142 @@ function StarField({ quality }: { quality: Quality }) {
 
   useFrame(() => {
     mat.uniforms.uPixelRatio.value = gl.getPixelRatio();
-    mat.uniforms.uOpacity.value = sampleEarth(clamp01(scroll.progress)).stars;
+    const f = sceneFraction(scroll.spans, scroll.y + size.height * 0.5);
+    mat.uniforms.uOpacity.value = sampleEarth(
+      scroll.spans.length >= 2 ? f / (SCENES.length - 1) : scroll.progress,
+    ).stars;
   });
 
   return <points geometry={geo} material={mat} frustumCulled={false} />;
+}
+
+/* -------------------------------------------------------------- lens flare */
+
+/**
+ * The solar flare, parented to the camera.
+ *
+ * Each frame the sun vector is transformed into camera space; if it is in front
+ * of the lens its position is projected to the frame and the flare group is
+ * placed there, one unit in front of the camera so it is always screen-aligned.
+ * Off-axis it fades out, and the strength is gated by whether the scene is
+ * composed toward the sun — so the flare only ever appears when the camera is
+ * genuinely looking into the sun, and never simply as decoration.
+ */
+function LensFlare({
+  sunRef,
+  flareRef,
+}: {
+  sunRef: React.RefObject<THREE.Vector3>;
+  flareRef: React.RefObject<number>;
+}) {
+  const { camera, size } = useThree();
+  const group = useRef<THREE.Group>(null);
+
+  const mats = useMemo(() => {
+    const make = (kind: number, color: string) =>
+      new THREE.ShaderMaterial({
+        vertexShader: flareVertex,
+        fragmentShader: flareFragment,
+        uniforms: {
+          uOpacity: { value: 0 },
+          uColor: { value: new THREE.Color(color) },
+          uStreak: { value: kind < 0.5 ? 1 : 0 },
+          uKind: { value: kind },
+        },
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthTest: false,
+        depthWrite: false,
+      });
+    return {
+      sun: make(0, "#ffd9a8"),
+      ghostA: make(1, "#ff9a52"),
+      ghostB: make(1, "#7fb6ff"),
+    };
+  }, []);
+
+  useEffect(() => {
+    const g = group.current;
+    if (!g) return;
+    camera.add(g);
+    return () => {
+      camera.remove(g);
+    };
+  }, [camera]);
+
+  useEffect(
+    () => () => {
+      Object.values(mats).forEach((m) => m.dispose());
+    },
+    [mats],
+  );
+
+  useFrame(() => {
+    const g = group.current;
+    if (!g) return;
+    const cam = camera as THREE.PerspectiveCamera;
+    const tanV = Math.tan((cam.fov * Math.PI) / 360);
+    const aspect = size.width / size.height;
+
+    // Sun direction in camera space. The camera looks down its own -Z.
+    _sunView
+      .copy(sunRef.current)
+      .transformDirection(cam.matrixWorldInverse);
+    const front = -_sunView.z;
+
+    let vis = 0;
+    if (front > 0.02) {
+      vis = clamp((front - 0.02) / 0.4, 0, 1);
+    }
+
+    const ndcX = vis > 0 ? _sunView.x / front / (tanV * aspect) : 0;
+    const ndcY = vis > 0 ? _sunView.y / front / tanV : 0;
+    const off = Math.hypot(ndcX, ndcY);
+    // Fade the flare out once the sun leaves the frame.
+    const edge = clamp((1.2 - off) / 0.7, 0, 1);
+
+    const o = clamp01(vis * edge * (flareRef.current ?? 0));
+    const unit = tanV; // world size of one NDC unit at distance 1
+
+    const place = (
+      mesh: THREE.Mesh | null,
+      mat: THREE.ShaderMaterial,
+      k: number,
+      scale: number,
+      opacity: number,
+    ) => {
+      if (!mesh) return;
+      mesh.position.set(-ndcX * k * unit * aspect, -ndcY * k * unit, -1);
+      mesh.scale.setScalar(unit * scale);
+      mesh.visible = o > 0.002;
+      mat.uniforms.uOpacity.value = o * opacity;
+    };
+
+    place(mats.sun.userData.mesh, mats.sun, -1, 2.6, 0.95);
+    place(mats.ghostA.userData.mesh, mats.ghostA, 0.62, 0.62, 0.34);
+    place(mats.ghostB.userData.mesh, mats.ghostB, 1.14, 0.95, 0.2);
+  });
+
+  const bind = useCallback(
+    (key: keyof typeof mats) => (mesh: THREE.Mesh | null) => {
+      mats[key].userData.mesh = mesh;
+    },
+    [mats],
+  );
+
+  return (
+    <group ref={group}>
+      <mesh ref={bind("sun")} material={mats.sun} frustumCulled={false}>
+        <planeGeometry args={[1, 1]} />
+      </mesh>
+      <mesh ref={bind("ghostA")} material={mats.ghostA} frustumCulled={false}>
+        <planeGeometry args={[1, 1]} />
+      </mesh>
+      <mesh ref={bind("ghostB")} material={mats.ghostB} frustumCulled={false}>
+        <planeGeometry args={[1, 1]} />
+      </mesh>
+    </group>
+  );
 }
 
 /* --------------------------------------------------------------- camera rig */
@@ -309,29 +445,19 @@ function Rig({ group }: { group: React.RefObject<THREE.Group | null> }) {
 
   useFrame((state, delta) => {
     const d = Math.min(0.05, delta);
-    const n = STATIONS.length - 1;
+    const n = SCENES.length - 1;
 
-    // Anchor the choreography to the sections themselves. Fractional position
-    // `f` is "which station the viewport centre is inside"; station i holds
-    // through the first half of its section, then eases into i+1, so every
-    // section gets its designed composition regardless of how tall it is.
-    const spans = scroll.spans;
-    let f: number;
-    if (spans.length >= 2) {
-      const centre = scroll.y + size.height * 0.5;
-      let i = 0;
-      for (let k = 0; k < spans.length; k++) if (centre >= spans[k].top) i = k;
-      i = Math.min(i, n - 1);
-      const frac = clamp01((centre - spans[i].top) / Math.max(1, spans[i].height));
-      f = Math.min(n, i + smooth01(clamp01((frac - 0.5) * 2)));
-    } else {
-      f = clamp01(scroll.progress) * n;
-    }
+    // Anchor the choreography to the sections themselves, so every section
+    // keeps the composition it was designed around however tall it is.
+    const f =
+      scroll.spans.length >= 2
+        ? sceneFraction(scroll.spans, scroll.y + size.height * 0.5)
+        : clamp01(scroll.progress) * n;
 
     const i = Math.min(n - 1, Math.floor(f));
-    const local = smooth01(f - i);
-    const a = STATIONS[i];
-    const b = STATIONS[i + 1];
+    const local = f - i;
+    const a = SCENES[i];
+    const b = SCENES[i + 1];
 
     // Ease the measured aspect so a resize never snaps the framing.
     aspect.current += (size.width / size.height - aspect.current) * 0.12;
@@ -363,10 +489,7 @@ function Rig({ group }: { group: React.RefObject<THREE.Group | null> }) {
     _dir.copy(_target).normalize().negate();
     _right.crossVectors(_dir, WORLD_UP).normalize();
     _up.crossVectors(_right, _dir).normalize();
-    _look
-      .copy(_right)
-      .multiplyScalar(-panX)
-      .addScaledVector(_up, -panY);
+    _look.copy(_right).multiplyScalar(-panX).addScaledVector(_up, -panY);
 
     const damp = 1 - Math.pow(0.0016, d);
     pos.current.lerp(_target, damp);

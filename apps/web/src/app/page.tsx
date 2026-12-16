@@ -3,6 +3,7 @@ import { Hero } from "@/components/sections/Hero";
 import { TrustStats } from "@/components/sections/TrustStats";
 import { Ecosystem } from "@/components/sections/Ecosystem";
 import { ProgramsSection } from "@/components/sections/ProgramsSection";
+import { BentoGrid } from "@/components/sections/BentoGrid";
 import { Journey } from "@/components/sections/Journey";
 import { LearnApp } from "@/components/sections/LearnApp";
 import { PlacementsSection } from "@/components/sections/PlacementsSection";
@@ -23,10 +24,10 @@ export const metadata: Metadata = {
 /**
  * Homepage.
  *
- * Fourteen sections, each pinned to one camera station in
+ * Fifteen sections, each pinned to one camera scene in
  * `components/globe/camera-path.ts`. Section order here is the scroll
  * choreography: the index on every <SectionShell> must match its DOM position,
- * because the "01 / 14" indicator and the environment phase both read from it.
+ * because the "01 / 15" indicator and the environment phase both read from it.
  */
 export default function HomePage() {
   return (
@@ -35,6 +36,7 @@ export default function HomePage() {
       <TrustStats />
       <Ecosystem />
       <ProgramsSection />
+      <BentoGrid />
       <Journey />
       <LearnApp />
       <PlacementsSection />

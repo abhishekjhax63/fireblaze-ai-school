@@ -1,30 +1,30 @@
 /**
- * Scroll-driven camera choreography.
+ * The cinematic orbital journey.
  *
- * One station per landing-page section. The Earth never unmounts: the camera
- * simply travels between these stations as the document scrolls, so the planet
- * is continuously present rather than fading in and out.
+ * Eight named scenes, each a complete camera composition — where the planet
+ * sits in the frame, how far away it is, and what lens is on it. The fourteen
+ * landing-page sections are then distributed across those eight scenes, so the
+ * document reads as one continuous flight: arrival in orbit, a slow orbit, a
+ * continental flyover, the golden horizon, sunset, blue hour, midnight, and a
+ * sunrise that closes the page.
+ *
+ * Every scene also declares *where the planet is allowed to be*, which is the
+ * rule that keeps the composition readable: the planet is aimed into the gutter
+ * the copy leaves free and pulled back toward the horizon, so it is never a
+ * large disc sitting behind type. Sections that should let the planet lead
+ * (arrival, sunrise) bring it forward and low; card-dense sections push it far
+ * back and half out of frame.
  *
  *   r     — distance from the Earth's centre (larger = smaller planet)
  *   theta — orbit angle around the polar axis
  *   phi   — polar angle from the top (PI/2 is the equator)
  *   fov   — lens field of view
- *   pan   — where the planet sits in the frame, in world units of the camera's
- *           own right/up axes. Positive x pushes the Earth right, positive y
- *           pushes it up. This is how the layout keeps the planet out of the
- *           text: it is aimed, never merely dimmed.
- *
- * The overriding rule for every station below is that the planet must not sit
- * as a large disc behind readable type. Each section gets a *composition*, not
- * the same centred sphere: the planet is pushed into a gutter — the side of the
- * frame the copy leaves free — and pulled back toward the horizon so it reads
- * as environment rather than subject. Sections that need the planet to lead
- * (the hero, the finale) bring it forward and low; sections that are dense with
- * cards recede it and half-remove it from the frame. The planet is never
- * perfectly still, because `Rig` adds a continuous slow orbit and a pointer
- * parallax on top of these presets.
+ *   panX  — where the planet sits across the frame, in world units
+ *   panY  — where the planet sits up the frame, in world units
  */
-export type Station = {
+export type Scene = {
+  id: string;
+  name: string;
   r: number;
   theta: number;
   phi: number;
@@ -33,29 +33,44 @@ export type Station = {
   panY: number;
 };
 
-export const STATIONS: Station[] = [
-  //  r      theta    phi    fov   panX    panY
-  { r: 2.5, theta: -0.5, phi: 1.5, fov: 40, panX: 1.25, panY: -0.9 }, // 01 Hero — lower-right, hard against the corner so the headline owns the left
-  { r: 4.2, theta: -0.12, phi: 1.42, fov: 38, panX: 1.72, panY: 0.06 }, // 02 TrustStats — right gutter, half out of frame behind the stat rail
-  { r: 5.4, theta: 0.3, phi: 1.3, fov: 38, panX: -1.62, panY: 0.12 }, // 03 Ecosystem — pushed far back, a distant limb in the left gutter
-  { r: 4.8, theta: 0.72, phi: 1.45, fov: 38, panX: -1.78, panY: 0.28 }, // 04 Programs — deep in the left gutter, the card deck leads
-  { r: 5.6, theta: 1.16, phi: 1.24, fov: 38, panX: 1.76, panY: -0.32 }, // 05 Journey — recedes toward the right horizon
-  { r: 6.0, theta: 1.5, phi: 1.4, fov: 38, panX: -1.9, panY: 0.22 }, // 06 Fireblaze Learn — distant environment; the 3D phones lead
-  { r: 5.8, theta: 1.96, phi: 1.2, fov: 38, panX: -1.86, panY: -0.34 }, // 07 Placements — far into the background, lower-left
-  { r: 3.6, theta: 2.34, phi: 1.38, fov: 38, panX: 1.52, panY: 0.18 }, // 08 CampusX — returns, larger, in the right gutter
-  { r: 5.6, theta: 2.74, phi: 1.3, fov: 38, panX: -1.8, panY: 0.2 }, // 09 Events — smaller, well to the left
-  { r: 5.8, theta: 3.1, phi: 1.45, fov: 38, panX: 1.8, panY: -0.26 }, // 10 Partners — distant, right
-  { r: 6.0, theta: 3.5, phi: 1.22, fov: 38, panX: -1.86, panY: -0.42 }, // 11 Self-Paced — far, lower-left
-  { r: 4.4, theta: 3.9, phi: 1.38, fov: 38, panX: 1.62, panY: -0.22 }, // 12 Stories — right, beside the photographic wall
-  { r: 5.0, theta: 4.3, phi: 1.44, fov: 38, panX: -1.72, panY: 0.22 }, // 13 FAQ — its own column, far left, never behind the answers
-  { r: 3.0, theta: 4.66, phi: 1.6, fov: 42, panX: 0.12, panY: -1.28 }, // 14 Final CTA — centred, the sunrise sinking below the horizon
+export const SCENES: Scene[] = [
+  // Arrival — bright realistic Earth from orbit, lower-right, copy owns the left.
+  { id: "arrival", name: "Arrival", r: 2.55, theta: -0.5, phi: 1.5, fov: 40, panX: 1.28, panY: -0.92 },
+  // Orbital movement — travelling around the planet, held in the right gutter.
+  { id: "orbit", name: "Orbital movement", r: 3.9, theta: 0.12, phi: 1.42, fov: 38, panX: 1.74, panY: 0.06 },
+  // Continental flyover — closer to the surface, into the left gutter so the cards lead.
+  { id: "flyover", name: "Continental flyover", r: 3.3, theta: 0.86, phi: 1.34, fov: 40, panX: -1.72, panY: 0.16 },
+  // Golden horizon — approaching the day/night boundary, receding to the right.
+  { id: "golden", name: "Golden horizon", r: 4.7, theta: 1.55, phi: 1.26, fov: 38, panX: 1.78, panY: -0.3 },
+  // Sunset — the warm atmospheric edge, low and half out of frame.
+  { id: "sunset", name: "Sunset", r: 5.5, theta: 2.2, phi: 1.3, fov: 38, panX: -1.82, panY: -0.36 },
+  // Blue hour — deep blue space, distant, far right.
+  { id: "blue-hour", name: "Blue hour", r: 5.9, theta: 2.85, phi: 1.24, fov: 38, panX: 1.82, panY: 0.2 },
+  // Midnight — the night side and its city lights, distant left.
+  { id: "midnight", name: "Midnight", r: 5.7, theta: 3.5, phi: 1.2, fov: 38, panX: -1.86, panY: -0.4 },
+  // Sunrise — the camera drops toward the curved horizon as the sun comes back.
+  { id: "sunrise", name: "Sunrise", r: 3.05, theta: 4.45, phi: 1.62, fov: 42, panX: 0.14, panY: -1.18 },
 ];
 
-/** Smoothstep in the 0..1 domain, used for station-to-station easing. */
+/** Smoothstep in the 0..1 domain, used for scene-to-scene easing. */
 export const smooth01 = (t: number) => t * t * (3 - 2 * t);
 
 /**
- * Adapt a station to the actual viewport.
+ * Where a section sits on the eight-scene timeline.
+ *
+ * Normalised by the number of sections actually on the page rather than by a
+ * hard-coded list, so a short interior page still travels the whole journey
+ * instead of stalling in daylight after three sections.
+ */
+export function sceneAt(sectionIndex: number, total: number, local = 0) {
+  const last = SCENES.length - 1;
+  if (total < 2) return 0;
+  const f = (sectionIndex + local) / (total - 1);
+  return Math.min(last, Math.max(0, f * last));
+}
+
+/**
+ * Adapt a scene to the actual viewport.
  *
  * `fov` on a perspective camera is vertical, so a wider viewport sees a wider
  * horizontal slice of the world: the same `panX` that parks the planet in the
@@ -67,7 +82,7 @@ export const smooth01 = (t: number) => t * t * (3 - 2 * t);
  * 390px screen a 55%-of-height sphere is a wall behind the copy, not a
  * background element.
  */
-export function frameStation(s: Station, aspect: number) {
+export function frameStation(s: Scene, aspect: number) {
   const REF_ASPECT = 1.6;
   const aspectK = aspect / REF_ASPECT;
   const sizeK = aspect < 1 ? 1.55 : aspect < 1.3 ? 1.12 : 1;
@@ -81,14 +96,26 @@ export function frameStation(s: Station, aspect: number) {
   };
 }
 
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+
 /**
- * Convert a station to a camera position. Kept as a pure function so the rig
- * stays a thin, readable frame loop.
+ * Where the viewport centre sits on the eight-scene timeline.
+ *
+ * Anchored to the measured sections rather than to global scroll percentage,
+ * so a scene is pinned to the section it was composed for: station `i` holds
+ * through the first half of its section, then eases into the next. The camera
+ * and the planet's lighting both read this, which is what keeps the time of day
+ * and the composition in agreement on every page.
  */
-export function stationToPosition(s: Station, out: { x: number; y: number; z: number }) {
-  const sp = Math.sin(s.phi);
-  out.x = s.r * sp * Math.cos(s.theta);
-  out.y = s.r * Math.cos(s.phi);
-  out.z = s.r * sp * Math.sin(s.theta);
-  return out;
+export function sceneFraction(
+  spans: { top: number; height: number }[],
+  centre: number,
+) {
+  if (spans.length < 2) return 0;
+  const total = spans.length;
+  let i = 0;
+  for (let k = 0; k < total; k++) if (centre >= spans[k].top) i = k;
+  i = Math.min(i, total - 1);
+  const frac = clamp01((centre - spans[i].top) / Math.max(1, spans[i].height));
+  return sceneAt(i, total, smooth01(clamp01((frac - 0.5) * 2)));
 }

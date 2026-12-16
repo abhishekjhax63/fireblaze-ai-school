@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import { PageHero } from "@/components/sections/PageHero";
 import { SectionShell } from "@/components/sections/SectionShell";
-import { SmartImage } from "@/components/ui/SmartImage";
+import { PosterGallery } from "@/components/events/PosterGallery";
 import {
   COLLEGE_PARTNERS,
   ENGAGEMENTS,
   INDUSTRY_TALKS,
   INDUSTRY_TALKS_COUNT,
-  POSTER_EVENTS,
   TECH_LEAGUE,
 } from "@/lib/content";
 
@@ -114,35 +113,7 @@ export default function EventsPage() {
           Two of the sessions we have hosted, shown from the posters we
           published for them.
         </p>
-        <div className="mt-8 grid gap-6 md:grid-cols-2">
-          {POSTER_EVENTS.map((e) => (
-            <article
-              key={e.title}
-              className="glass tilt flex flex-col overflow-hidden rounded-[var(--radius-lg)]"
-            >
-              <SmartImage
-                assetKey={e.poster}
-                sizes="(min-width: 768px) 50vw, 100vw"
-                objectPosition="top"
-              />
-              <div className="flex flex-1 flex-col p-6">
-                <p className="label">{e.kind}</p>
-                <h3 className="editorial mt-4 text-[19px] text-[var(--env-text)]">
-                  {e.title}
-                </h3>
-                <p className="mt-3 text-[13.5px] font-medium text-[var(--env-text)]">
-                  {e.speaker}
-                </p>
-                <p className="mt-1 text-[12.5px] text-[var(--env-text-soft)]">
-                  {e.speakerRole}
-                </p>
-                <p className="label mt-auto pt-6 !tracking-[0.16em]">
-                  {e.meta}
-                </p>
-              </div>
-            </article>
-          ))}
-        </div>
+        <PosterGallery />
       </SectionShell>
 
       <SectionShell index={6} phase={0} className="pt-0">
