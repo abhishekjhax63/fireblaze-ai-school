@@ -4,6 +4,8 @@ import { GeistMono } from "geist/font/mono";
 import "./globals.css";
 
 import Environment from "@/components/engine/Environment";
+import Cursor from "@/components/engine/Cursor";
+import FluidSmoke from "@/components/engine/FluidSmoke";
 import ScrollEngine from "@/components/engine/ScrollEngine";
 import SmoothScroll from "@/components/engine/SmoothScroll";
 import SiteGlobe from "@/components/globe/SiteGlobe";
@@ -86,6 +88,10 @@ export default function RootLayout({
         {/* Engine + environment: scroll signals, reveals, cinematic backdrop */}
         <ScrollEngine />
         <Environment />
+
+        {/* The pointer-reactive fluid smoke — warm atmosphere behind the Earth */}
+        <FluidSmoke />
+
         <SmoothScroll />
 
         {/* The signature element, mounted once for the whole site */}
@@ -103,6 +109,9 @@ export default function RootLayout({
         <MenuOverlay />
         <SectionIndicator />
         <UtilityDock />
+
+        {/* Premium cursor (desktop only; skipped on touch + reduced motion) */}
+        <Cursor />
 
         <div id="site-content">
           {children}

@@ -44,7 +44,7 @@ export default function Environment() {
     const onMove = (event: PointerEvent) => {
       const target = event.target as Element | null;
       const el = target?.closest?.(
-        ".glass, .glass-deep, .glass-soft",
+        ".glass, .glass-deep, .glass-soft, .brand-glass",
       ) as HTMLElement | null;
 
       if (el !== current) {

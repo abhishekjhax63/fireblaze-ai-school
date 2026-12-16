@@ -40,7 +40,7 @@ export default function SectionIndicator() {
   return (
     <div
       className={cn(
-        "fixed bottom-4 left-4 z-50 transition-all duration-500 [transition-timing-function:var(--ease-cine)] sm:bottom-6 sm:left-7",
+        "fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-50 transition-all duration-500 [transition-timing-function:var(--ease-cine)] sm:bottom-6 sm:left-7",
         menuOpen
           ? "pointer-events-none translate-y-3 opacity-0"
           : "opacity-100",

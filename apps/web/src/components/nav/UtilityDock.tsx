@@ -35,7 +35,7 @@ export default function UtilityDock() {
   return (
     <div
       className={cn(
-        "fixed bottom-4 right-4 z-50 flex flex-col items-end gap-2.5 transition-all duration-500 [transition-timing-function:var(--ease-cine)] sm:bottom-6 sm:right-7",
+        "fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-50 flex flex-col items-end gap-2.5 transition-all duration-500 [transition-timing-function:var(--ease-cine)] sm:bottom-6 sm:right-7",
         menuOpen
           ? "pointer-events-none translate-y-3 opacity-0"
           : "opacity-100",

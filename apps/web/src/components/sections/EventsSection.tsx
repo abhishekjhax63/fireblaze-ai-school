@@ -5,11 +5,10 @@ import {
   ENGAGEMENTS,
   INDUSTRY_TALKS,
   INDUSTRY_TALKS_COUNT,
-  POSTER_EVENTS,
   TECH_LEAGUE,
 } from "@/lib/content";
+import { PosterGallery } from "@/components/events/PosterGallery";
 import { MagneticButton } from "@/components/ui/MagneticButton";
-import { SmartImage } from "@/components/ui/SmartImage";
 import { SectionHead, SectionShell } from "./SectionShell";
 
 /**
@@ -127,35 +126,8 @@ export function EventsSection() {
           </h3>
           <span className="label">Shown as promoted on the event posters</span>
         </div>
-        <div className="mt-8 grid gap-6 md:grid-cols-2">
-          {POSTER_EVENTS.map((e, i) => (
-            <article
-              key={e.title}
-              className="glass flex flex-col overflow-hidden rounded-[var(--radius-lg)]"
-              data-reveal
-              style={{ "--reveal-delay": `${i * 80}ms` } as CSSProperties}
-            >
-              <SmartImage
-                assetKey={e.poster}
-                className="border-b border-[var(--env-line)]"
-                sizes="(min-width: 768px) 46vw, 92vw"
-                objectPosition="top"
-              />
-              <div className="flex flex-1 flex-col p-6">
-                <span className="label !text-[9.5px]">{e.kind}</span>
-                <h4 className="editorial mt-4 text-[18px] text-[var(--env-text)]">
-                  {e.title}
-                </h4>
-                <p className="label mt-2.5">{e.meta}</p>
-                <p className="editorial mt-auto pt-6 text-[15px] text-[var(--env-text)]">
-                  {e.speaker}
-                </p>
-                <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--env-text-soft)]">
-                  {e.speakerRole}
-                </p>
-              </div>
-            </article>
-          ))}
+        <div className="max-w-[1280px]">
+          <PosterGallery />
         </div>
       </div>
 

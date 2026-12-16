@@ -7,6 +7,7 @@ import { loadGlobeTextures, type GlobeTextures } from "@/lib/globe-textures";
 import { sampleEarth } from "@/lib/environment";
 import { pointer, scroll, type Quality } from "@/lib/scene-store";
 import { GLOBE_RADIUS } from "./geo";
+import ConnectionNetwork from "./ConnectionNetwork";
 import { STATIONS, frameStation, smooth01 } from "./camera-path";
 import {
   atmoFragment,
@@ -75,6 +76,14 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
           uSunWarm: { value: 0.2 },
           uAtmo: { value: 0.4 },
           uAtmoColor: { value: new THREE.Color("#7eb0ff") },
+          // Brand transformation + the Fireblaze Earth palette.
+          uBrand: { value: 0 },
+          uOcean: { value: new THREE.Color("#e54b1d") },
+          uOceanShadow: { value: new THREE.Color("#a92b12") },
+          uOceanHi: { value: new THREE.Color("#ff7945") },
+          uLand: { value: new THREE.Color("#fff0d5") },
+          uLandShadow: { value: new THREE.Color("#d8c3a6") },
+          uBrandAtmo: { value: new THREE.Color("#ffe3bc") },
         },
       }),
     [quality],
@@ -90,6 +99,7 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
           uSun: { value: sunRef.current.clone() },
           uSunWarm: { value: 0.2 },
           uOpacity: { value: quality === "low" ? 0.0 : 0.42 },
+          uBrand: { value: 0 },
         },
         transparent: true,
         depthWrite: false,
@@ -150,6 +160,7 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
     (earthMat.uniforms.uSun.value as THREE.Vector3).copy(sun);
     earthMat.uniforms.uSunWarm.value = e.warm;
     earthMat.uniforms.uNightMix.value = e.night;
+    earthMat.uniforms.uBrand.value = e.brand;
     earthMat.uniforms.uAtmo.value = 0.26 + 0.44 * (1 - e.night * 0.65);
     (earthMat.uniforms.uAtmoColor.value as THREE.Color).setRGB(
       e.atmo[0] / 255,
@@ -160,13 +171,17 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
 
     (cloudMat.uniforms.uSun.value as THREE.Vector3).copy(sun);
     cloudMat.uniforms.uSunWarm.value = e.warm;
+    cloudMat.uniforms.uBrand.value = e.brand;
 
     (atmoMat.uniforms.uSun.value as THREE.Vector3).copy(sun);
     atmoMat.uniforms.uSunWarm.value = e.warm;
+    // The scattering limb warms from sky blue to the brand's peach as the
+    // planet transforms, so the halo belongs to the same surface as the globe.
+    const ba = e.brand;
     (atmoMat.uniforms.uColor.value as THREE.Color).setRGB(
-      e.atmo[0] / 255,
-      e.atmo[1] / 255,
-      e.atmo[2] / 255,
+      (e.atmo[0] * (1 - ba) + 255 * ba) / 255,
+      (e.atmo[1] * (1 - ba) + 227 * ba) / 255,
+      (e.atmo[2] * (1 - ba) + 188 * ba) / 255,
       THREE.SRGBColorSpace,
     );
     atmoMat.uniforms.uIntensity.value = 0.5 * e.rim;
@@ -195,6 +210,10 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
         {quality === "high" && (
           <CloudShell ref={cloudRef} material={cloudMat} seg={seg} />
         )}
+
+        {/* The connection network rides with the planet, so it rotates with it
+            and is occluded by it exactly as the surface is. */}
+        <ConnectionNetwork quality={quality} />
       </group>
 
       {/* A hairline of atmosphere: 1.2% larger than the surface, so the limb

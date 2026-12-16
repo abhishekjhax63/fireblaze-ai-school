@@ -8,11 +8,11 @@ import { menuStore } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
 /**
- * The floating header, matching the reference: the brand sits alone on the
- * left, and the right carries a small white rectangular "Talk to us" action
- * next to a separate square menu button. There is no glass plate behind them —
- * the warm sky is the background — so both controls carry their own white
- * surface and stay legible from cream daylight through to the ember evening.
+ * The floating header. The brand sits alone on the left inside a dedicated
+ * ivory optical-glass plate — it waits over photographs, the planet and the
+ * cursor smoke, so it must carry its own surface rather than rely on whatever
+ * happens to be behind it. The right carries a small white rectangular
+ * "Talk to us" action next to a separate square menu button.
  */
 export default function SiteHeader() {
   const menuOpen = useSyncExternalStore(
@@ -22,26 +22,23 @@ export default function SiteHeader() {
   );
 
   return (
-    <header
-      className="pointer-events-none fixed inset-x-0 top-0 z-50 px-4 pt-4 sm:px-8 sm:pt-7"
-      // While the cream menu owns the screen, keep the brand legible on it.
-      style={
-        menuOpen
-          ? ({
-              "--env-text": "#2a1208",
-              "--env-text-soft": "rgba(85,52,34,0.72)",
-            } as React.CSSProperties)
-          : undefined
-      }
-    >
+    <header className="pointer-events-none fixed inset-x-0 top-0 z-50 px-4 pt-[max(1rem,env(safe-area-inset-top))] sm:px-8 sm:pt-7">
       <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-3">
         <Link
           href="/"
           aria-label="Fireblaze AI School — home"
-          className="pointer-events-auto inline-flex rounded-full transition-opacity duration-300 hover:opacity-75"
+          className="brand-glass sheen pointer-events-auto inline-flex rounded-[16px] px-3 py-2 transition-transform duration-300 [transition-timing-function:var(--ease-cine)] hover:-translate-y-0.5 sm:px-3.5 sm:py-2.5"
         >
-          <FireblazeLockup size="md" className="hidden sm:inline-flex" />
-          <FireblazeLockup size="sm" className="sm:hidden" />
+          <FireblazeLockup
+            tone="dark"
+            size="md"
+            className="hidden sm:inline-flex"
+          />
+          <FireblazeLockup
+            tone="dark"
+            size="sm"
+            className="sm:hidden"
+          />
         </Link>
 
         <div className="pointer-events-auto flex items-center gap-2.5">
