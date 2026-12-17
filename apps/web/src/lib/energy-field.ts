@@ -232,8 +232,20 @@ export function createEnergyField(
   let lastDirX = 0;
   let lastDirY = 0;
 
+  /* Photographs and event posters opt out of the field with `data-field-quiet`.
+     The environment still exists around them, but it does not light the image
+     itself — the field just eases back to rest, so a photograph is read rather
+     than lit. */
+  const isQuiet = (target: EventTarget | null) =>
+    Boolean((target as Element | null)?.closest?.("[data-field-quiet]"));
+
   const onMove = (e: PointerEvent) => {
     if (e.pointerType === "touch") return;
+    if (isQuiet(e.target)) {
+      lastMove = -1e9;
+      wake();
+      return;
+    }
     const now = performance.now();
     const nxp = e.clientX;
     const nyp = e.clientY;
@@ -260,6 +272,7 @@ export function createEnergyField(
 
   const onDown = (e: PointerEvent) => {
     if (e.pointerType === "touch") return;
+    if (isQuiet(e.target)) return;
     lastMove = performance.now();
     spawnWave(lastMove);
     wake();

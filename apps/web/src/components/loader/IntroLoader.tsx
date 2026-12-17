@@ -5,7 +5,9 @@ import gsap from "gsap";
 import { F_SEGMENTS, LOGO_BOX } from "@/lib/brand";
 import { detectQuality, sceneStore } from "@/lib/scene-store";
 import { loadGlobeTextures } from "@/lib/globe-textures";
+import { cn } from "@/lib/utils";
 
+/** Repeat-visit flag — the sequence plays once per session, then never again. */
 const FLAG = "fb.intro.v1";
 
 /**
@@ -13,37 +15,47 @@ const FLAG = "fb.intro.v1";
  * dropped frame budget, a backgrounded tab — the loader still leaves. The site
  * can never remain permanently stuck behind it.
  */
-const SAFE_MS = 4200;
+const SAFE_MS = 3200;
 
-type Status = "idle" | "playing" | "leaving" | "done";
+/** Decorative sequence length, used by the progress readout and nothing else. */
+const SEQ_SECONDS = 1.38;
+
+type Status = "idle" | "playing" | "done";
 
 /**
- * FIREBLAZE — signature loading animation. "Precision Assembly".
+ * FIREBLAZE — PRECISION IGNITION.
  *
- * A deliberately light, logo-only sequence: no WebGL canvas, no particle
- * engine, no loader-specific assets. One inline SVG of the original mark, a
- * handful of CSS/GSAP transform + opacity animations, and a real timeout and
- * error fallback. Plays once per session and is bypassed entirely for reduced
- * motion (the pre-paint script simply never adds `fb-intro` in that case).
+ * A deliberately light, logo-only loading experience: no WebGL canvas, no
+ * particle engine, no loader-specific assets, no artificial waiting. One inline
+ * SVG of the original Fireblaze mark (never a typed letter), a handful of
+ * GSAP/CSS transform + opacity + clip-path tweens, and a real timeout and error
+ * fallback. The decorative sequence is ~1.38s; the loader releases the document
+ * the moment the mark begins its flight to the header, and it can never stay in
+ * front of the site.
  *
- *   Phase 1 · Orange surface reveal      the brand tile emerges (~200ms)
- *   Phase 2 · Precision logo fragments   the five segments spring into place (~350ms)
- *   Phase 3 · Geometric energy lock      compression + orange pulse + sweep (~250ms)
- *   Phase 4 · Brand signature            the wordmark unmasks (~200ms)
- *   Phase 5 · Seamless reveal            mark flies to the header, page opens (~400ms)
+ *   Phase A · Precision Reveal      the orange logo surface arrives through an optical mask
+ *   Phase B · Geometric Assembly    the five original white segments spring into place
+ *   Phase C · Signature Reflection  a thin diagonal reflection crosses the mark + perimeter pulse
+ *   Phase D · Seamless Transition   the mark flies to the header and the ivory field retracts
+ *
+ * Skipped entirely for reduced motion (the pre-paint script never adds
+ * `fb-intro`), skipped on repeat visits, escapable at any moment, and slotting
+ * into the same `--env-*`/glass design system as the rest of the site.
  */
 export default function IntroLoader() {
   const [status, setStatus] = useState<Status>("idle");
-  const [pct, setPct] = useState(0);
   const doneRef = useRef(false);
   const assetReadiness = useRef(0);
 
   const overlay = useRef<HTMLDivElement>(null);
+  const veil = useRef<HTMLDivElement>(null);
+  const chrome = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const tile = useRef<HTMLDivElement>(null);
   const pulse = useRef<HTMLSpanElement>(null);
   const sweep = useRef<HTMLDivElement>(null);
   const word = useRef<HTMLSpanElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
   const segs = useRef<(SVGRectElement | null)[]>([]);
 
   const complete = useCallback(() => {
@@ -71,12 +83,12 @@ export default function IntroLoader() {
     setStatus("playing");
     window.scrollTo(0, 0);
 
-    // Warm the globe textures in the background so the planet is ready when the
-    // page opens. It drives the progress readout but never gates the sequence.
+    // Decorative Earth assets load progressively *after* the interface is
+    // usable: the promise is never awaited, it only reports readiness for the
+    // progress readout. A rejected/missing map resolves with a fallback, so it
+    // can never block or break the sequence.
     loadGlobeTextures(detectQuality(), (p) => {
       assetReadiness.current = p;
-    }).catch(() => {
-      assetReadiness.current = 1;
     });
 
     const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
@@ -84,7 +96,7 @@ export default function IntroLoader() {
     const seg = segs.current.filter(Boolean) as SVGRectElement[];
 
     // Deterministic entry vectors, one per segment, so the assembly reads as a
-    // choreographed build rather than random scatter.
+    // choreographed build rather than a random scatter.
     const ENTRY = [
       { x: -34, y: -170, r: -42 },
       { x: -168, y: -26, r: 36 },
@@ -93,15 +105,24 @@ export default function IntroLoader() {
       { x: 128, y: 150, r: -34 },
     ];
 
-    // Phase 1 — the orange tile emerges through scale + opacity.
+    /* Phase A — Precision Reveal. The orange brand surface arrives through a
+       smooth optical mask rather than appearing, so the mark is *lit into*
+       existence. */
     tl.fromTo(
       mark,
-      { scale: 0.72, opacity: 0, y: 18 },
-      { scale: 1, opacity: 1, y: 0, duration: 0.2, ease: "power2.out" },
+      { scale: 0.8, opacity: 0, clipPath: "inset(0% 0% 100% 0%)" },
+      {
+        scale: 1,
+        opacity: 1,
+        clipPath: "inset(0% 0% 0% 0%)",
+        duration: 0.32,
+        ease: "power2.out",
+      },
       0,
     );
 
-    // Phase 2 — the five white segments spring in from depth and lock together.
+    /* Phase B — Geometric Assembly. The five original white rectangles spring
+       in from depth, on a controlled stagger, and lock together. */
     tl.fromTo(
       seg,
       {
@@ -109,7 +130,7 @@ export default function IntroLoader() {
         y: (i: number) => ENTRY[i]?.y ?? 0,
         rotation: (i: number) => ENTRY[i]?.r ?? 0,
         opacity: 0,
-        scale: 0.8,
+        scale: 0.82,
         transformOrigin: "50% 50%",
       },
       {
@@ -118,69 +139,74 @@ export default function IntroLoader() {
         rotation: 0,
         opacity: 1,
         scale: 1,
-        duration: 0.5,
-        ease: "back.out(1.7)",
-        stagger: 0.05,
+        duration: 0.4,
+        ease: "back.out(1.6)",
+        stagger: 0.04,
       },
-      0.2,
+      0.16,
     );
 
-    // Phase 3 — synchronized compression, a precision orange pulse and a
-    // diagonal reflection across the mark.
-    tl.to(mark, { scale: 0.965, duration: 0.11, ease: "power2.inOut" }, 0.74)
-      .to(mark, { scale: 1, duration: 0.16, ease: "back.out(2)" }, 0.85)
+    /* Phase C — Signature Reflection. A synchronized compression, a precision
+       orange perimeter pulse, and one thin diagonal reflection travelling
+       across the completed mark. */
+    tl.to(mark, { scale: 0.965, duration: 0.09, ease: "power2.inOut" }, 0.62)
+      .to(mark, { scale: 1, duration: 0.13, ease: "back.out(2)" }, 0.71)
       .fromTo(
         pulse.current,
         { scale: 0.72, opacity: 0.7 },
-        { scale: 1.55, opacity: 0, duration: 0.55, ease: "power2.out" },
-        0.76,
+        { scale: 1.55, opacity: 0, duration: 0.48, ease: "power2.out" },
+        0.64,
       )
       .fromTo(
         sweep.current,
         { xPercent: -140 },
-        { xPercent: 240, duration: 0.55, ease: "power2.inOut" },
-        0.78,
+        { xPercent: 240, duration: 0.48, ease: "power2.inOut" },
+        0.66,
       );
 
-    // Phase 4 — the brand wordmark unmasks.
-    tl.fromTo(
-      word.current,
-      { yPercent: 120, opacity: 0 },
-      { yPercent: 0, opacity: 1, duration: 0.4, ease: "power3.out" },
-      0.96,
-    );
-
-    // Phase 5 — the assembled mark flies to its permanent top-left position and
-    // the loading surface opens onto the site.
+    /* Phase D — Seamless Transition. The mark flies toward its permanent
+       top-left position while the ivory field retracts, so the site opens from
+       the top down and the hero arrives naturally. Removing `fb-intro` here is
+       what releases the hero's `[data-enter]` entrance. */
     tl.to(
       stage.current,
       {
         scale: 0.34,
         x: () => -window.innerWidth / 2 + 74,
         y: () => -window.innerHeight / 2 + 66,
-        duration: 0.5,
+        duration: 0.46,
         ease: "power3.inOut",
         onStart: () => document.documentElement.classList.remove("fb-intro"),
       },
-      1.18,
+      0.86,
     )
-      .to(word.current, { opacity: 0, duration: 0.22 }, 1.18)
+      .to(word.current, { opacity: 0, duration: 0.2 }, 0.86)
+      .to(chrome.current, { opacity: 0, duration: 0.28 }, 0.88)
       .to(
-        overlay.current,
-        { opacity: 0, duration: 0.42, ease: "power2.inOut" },
-        1.32,
-      );
+        veil.current,
+        { clipPath: "inset(100% 0% 0% 0%)", duration: 0.5, ease: "power3.inOut" },
+        0.88,
+      )
+      .to(stage.current, { opacity: 0, duration: 0.24, ease: "power2.in" }, 1.1);
 
     tl.eventCallback("onComplete", complete);
 
-    // Progress readout, bound to real asset readiness.
+    // Progress readout — written straight to the DOM (no React re-render per
+    // frame). It reports the greater of "how far the sequence is" and "how much
+    // real content has arrived", so it is honest and never gates anything.
     let raf = 0;
     const started = performance.now();
     const loop = () => {
-      const elapsed = (performance.now() - started) / 1000;
-      const seq = Math.min(1, elapsed / 1.5);
-      const p = Math.round(Math.min(seq, Math.max(assetReadiness.current, 0.03)) * 100);
-      setPct((prev) => (prev === p ? prev : p));
+      if (doneRef.current) {
+        raf = 0;
+        return;
+      }
+      const el = bar.current;
+      if (el) {
+        const seq = Math.min(1, (performance.now() - started) / (SEQ_SECONDS * 1000));
+        const p = Math.min(1, Math.max(seq, assetReadiness.current));
+        el.style.transform = `scaleX(${p})`;
+      }
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
@@ -218,15 +244,23 @@ export default function IntroLoader() {
   return (
     <div
       ref={overlay}
-      className="fixed inset-0 z-[100] overflow-hidden bg-porcelain"
+      data-loader="precision-ignition"
+      className={cn(
+        "fixed inset-0 z-[100] overflow-hidden",
+        // Idle is the server-rendered state. If the bundle never hydrates, the
+        // overlay stays transparent *and* stops intercepting clicks, so a
+        // visitor can always reach the site behind it.
+        status === "idle" && "pointer-events-none",
+      )}
       style={{ opacity: status === "idle" ? 0 : 1 }}
       role="dialog"
-      aria-modal="true"
+      aria-modal={status !== "idle"}
       aria-label="Loading Fireblaze AI School"
     >
-      {/* A clean warm ivory field with one soft orange bloom top-left, matching
-          the daylight sky the hero opens on so the reveal is a continuation. */}
+      {/* The ivory field. It retracts in Phase D rather than fading, so the site
+          is revealed from the top down — a curtain lifting, not a dissolve. */}
       <div
+        ref={veil}
         className="pointer-events-none absolute inset-0"
         style={{
           background:
@@ -295,24 +329,27 @@ export default function IntroLoader() {
         </div>
       </div>
 
-      {/* Skip control — the sequence is never a gate. */}
-      <button
-        type="button"
-        onClick={() => complete()}
-        className="group absolute right-5 top-5 flex items-center gap-2 rounded-[10px] border border-[rgba(58,26,12,0.22)] bg-white/70 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[#3a1a0c] backdrop-blur-md transition-colors duration-300 hover:bg-white sm:right-7 sm:top-7"
-      >
-        Skip
-        <span className="text-[13px] leading-none transition-transform duration-300 group-hover:translate-x-0.5">
-          →
-        </span>
-      </button>
+      {/* Skip control + progress hairline. The sequence is never a gate, so the
+          escape hatch is always present. */}
+      <div ref={chrome} className="pointer-events-none absolute inset-0">
+        <button
+          type="button"
+          onClick={() => complete()}
+          className="group pointer-events-auto absolute right-5 top-5 flex items-center gap-2 rounded-[10px] border border-[rgba(58,26,12,0.22)] bg-white/70 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[#3a1a0c] backdrop-blur-md transition-colors duration-300 hover:bg-white sm:right-7 sm:top-7"
+        >
+          Skip
+          <span className="text-[13px] leading-none transition-transform duration-300 group-hover:translate-x-0.5">
+            →
+          </span>
+        </button>
 
-      {/* A single lightweight progress hairline — bound to real readiness. */}
-      <div
-        className="absolute bottom-0 left-0 h-px bg-gradient-to-r from-[#ffd8be] to-molten transition-[width] duration-200 ease-out"
-        style={{ width: `${pct}%` }}
-        aria-hidden
-      />
+        <div
+          ref={bar}
+          className="absolute bottom-0 left-0 h-px w-full origin-left bg-gradient-to-r from-[#ffd8be] to-molten"
+          style={{ transform: "scaleX(0)" }}
+          aria-hidden
+        />
+      </div>
     </div>
   );
 }

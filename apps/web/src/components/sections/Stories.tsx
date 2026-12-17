@@ -2,25 +2,29 @@ import { MemoryWall } from "@/components/gallery/MemoryWall";
 import { SectionHead, SectionShell } from "./SectionShell";
 
 /**
- * 13 — Real photography.
+ * 13 — The Fireblaze Experience.
  *
- * A floating memory wall of genuine Fireblaze photographs — classroom
- * batches, events, workshops, campus sessions. Nothing is fabricated: only
- * frames with a real supplied file are shown, each expanding into a
- * full-screen gallery.
+ * A premium editorial bento of genuine Fireblaze photographs and event
+ * posters — classroom batches, expert sessions, workshops, community. Nothing
+ * is fabricated: only frames with a real supplied file are shown, each opening
+ * into a full-resolution viewer. Photographs are cropped to a consistent frame;
+ * event posters keep their own proportions so no text, date or QR code is lost.
  */
 export function Stories() {
   return (
     <SectionShell id="stories" index={13} phase={4}>
       <SectionHead
         index={13}
-        eyebrow="Inside Fireblaze"
+        eyebrow="The Fireblaze Experience"
         title={
           <>
-            The people, <span className="fire-text">in real frames.</span>
+            Beyond the classroom.{" "}
+            <span className="fire-text">
+              Where potential meets opportunity.
+            </span>
           </>
         }
-        lede="Classrooms, demo days, workshops and campus sessions from across our Nagpur centres. Every photograph here is a real Fireblaze frame — published only with consent."
+        lede="Real rooms, real sessions, real people. Classrooms, expert talks, workshops and community moments from across our Nagpur centres — every frame a genuine Fireblaze photograph, published only with consent."
       />
 
       <MemoryWall />
