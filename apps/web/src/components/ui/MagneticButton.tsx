@@ -86,10 +86,13 @@ export function MagneticButton({
 
   const classes = cn(
     "group relative inline-flex select-none items-center justify-center whitespace-nowrap rounded-full font-medium tracking-[-0.01em]",
-    "transition-[background-color,border-color,transform,box-shadow,color] duration-300 [transition-timing-function:var(--ease-cine)]",
-    "active:scale-[0.97]",
+    // Transform, shadow and the magnetic offset ride a spring so a hover and a
+    // press both land with a little physical life; colour and border stay on
+    // the calmer cinematic curve so the surface never flickers.
+    "[transition:transform_420ms_var(--ease-spring),box-shadow_420ms_var(--ease-spring),background-color_300ms_var(--ease-cine),border-color_300ms_var(--ease-cine),color_300ms_var(--ease-cine)]",
+    "active:scale-[0.96]",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--env-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
-    "[&>svg:last-child]:transition-transform [&>svg:last-child]:duration-300 group-hover:[&>svg:last-child]:translate-x-1",
+    "[&>svg:last-child]:[transition:transform_300ms_var(--ease-spring)] group-hover:[&>svg:last-child]:translate-x-1",
     "will-change-transform",
     VARIANTS[variant],
     SIZES[size],

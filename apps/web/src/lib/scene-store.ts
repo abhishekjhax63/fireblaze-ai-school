@@ -35,8 +35,13 @@ export const pointer = {
   /** -1..1 normalized pointer position. */
   x: 0,
   y: 0,
-  /** Whether the pointer is over the canvas region at all. */
-  active: false,
+  /**
+   * Smoothed pointer travel speed, 0..1. Written by the scroll engine and read
+   * by the globe, which uses it as the energy for the liquid-glass reflection
+   * travelling around the planet's limb. Decays back to rest when the pointer
+   * stops, so the reflection settles on its own.
+   */
+  speed: 0,
 };
 
 /**

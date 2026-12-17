@@ -269,6 +269,16 @@ export const atmoFragment = /* glsl */ `
   uniform float uBrandTransition;
   uniform vec3 uAtmoBrand;
 
+  // LIQUID-GLASS REFLECTION.
+  // uGlass is the pointer's travel energy (0 at rest, 1 on a fast move) and
+  // uGlassDir is the pointer direction in view space. Together they act as a
+  // soft studio light on the shell: the limb brightens on whichever side the
+  // pointer is moving toward, so the optical cursor genuinely interacts with
+  // the planet's atmosphere. At rest uGlass is 0 and this term is exactly zero
+  // — the reflection can never leak into the geography or the brand recolour.
+  uniform float uGlass;
+  uniform vec2 uGlassDir;
+
   varying vec3 vNormalW;
   varying vec3 vPosW;
 
@@ -302,7 +312,17 @@ export const atmoFragment = /* glsl */ `
     vec3 c =
       limb * (0.55 + 0.62 * lit) +
       mix(vec3(1.0, 0.70, 0.42), uAtmoBrand, uBrandTransition * 0.7) * mie * 0.34 * (0.25 + 0.75 * uSunWarm);
-    gl_FragColor = vec4(pow(max(c, 0.0), vec3(1.0 / 2.2)), alpha);
+
+    // Optical reflection from the liquid-glass cursor: a restrained warm
+    // highlight that rides the limb toward the pointer, strongest at the
+    // grazing angle where real glass reflects most.
+    vec3 nv = normalize((viewMatrix * vec4(n, 0.0)).xyz);
+    float side = dot(normalize(nv.xy + 1e-4), uGlassDir) * 0.5 + 0.5;
+    float reflect = uGlass * rim * smoothstep(0.30, 1.0, side);
+    c += mix(vec3(1.0, 0.62, 0.30), uAtmoBrand, uBrandTransition) * reflect * 0.55;
+    alpha += reflect * 0.20;
+
+    gl_FragColor = vec4(pow(max(c, 0.0), vec3(1.0 / 2.2)), min(alpha, 1.0));
   }
 `;
 

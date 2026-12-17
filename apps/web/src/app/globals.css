@@ -264,7 +264,7 @@ html.lenis body {
   transition: opacity 520ms var(--ease-cine);
   background: radial-gradient(
     240px 240px at var(--mx, 50%) var(--my, 0%),
-    var(--env-glass-hi),
+    color-mix(in oklab, var(--env-glass-hi) 74%, var(--env-accent) 26%),
     transparent 64%
   );
 }
@@ -272,6 +272,56 @@ html.lenis body {
 .glass:hover::after,
 .glass-soft:hover::after {
   opacity: 0.5;
+}
+
+/* Edge illumination — the nearest glass edge catches warm brand light as the
+   pointer approaches it, which is what sells the panel's optical depth. Drawn
+   as a masked ring so it reads as light *on* the bevel, never as a border. */
+.glass-deep::before,
+.glass::before,
+.glass-soft::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  padding: 1.5px;
+  transition: opacity 520ms var(--ease-cine);
+  background: radial-gradient(
+    190px 190px at var(--mx, 50%) var(--my, 0%),
+    color-mix(in oklab, var(--env-accent) 72%, white 28%),
+    transparent 62%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.glass-deep:hover::before,
+.glass:hover::before,
+.glass-soft:hover::before {
+  opacity: 0.8;
+}
+
+/* Touch devices have no hover state, so the same warm specular and edge light
+   are driven by :active instead — subtle liquid-glass feedback on tap, with no
+   pointer tracking and no interference with native scrolling or gestures. */
+@media (hover: none) {
+  .glass-deep:active::after,
+  .glass:active::after,
+  .glass-soft:active::after {
+    opacity: 0.42;
+  }
+  .glass-deep:active::before,
+  .glass:active::before,
+  .glass-soft:active::before {
+    opacity: 0.6;
+  }
 }
 
 /* Heaviest surface — hero plate, navigation, featured cards. */
@@ -335,7 +385,7 @@ html.lenis body {
 /* --------------------------------------------------------------------------
    Brand plate.
    The wordmark is anchored to the top-left corner and therefore floats over
-   photographs, the planet and the fluid smoke. Rather than hoping a background
+   photographs, the planet and the optical glass. Rather than hoping a background
    stays quiet, it carries its own dense ivory optical glass so it is legible on
    any backdrop. Fixed ink and fixed cream body — deliberately NOT the
    environment tokens, which would flip the type to white after dusk and lose
@@ -382,81 +432,24 @@ html.lenis body {
 }
 
 /* --------------------------------------------------------------------------
-   Fireblaze cursor — a small circular precision cursor trailed by a delicate
-   halo.
-   The native cursor is hidden only while the custom one is mounted (the
-   component adds `fb-cursor` to <html> and never mounts on touch or reduced
-   motion), so this never strands a pointer device without a cursor.
-   Position is the inline translate3d written each frame; size and state ride
-   the compositor-friendly `scale` property, which is independent of that
-   transform, so the spring and the state never fight over one declaration.
-   Both elements stay perfectly circular in every state — the cursor is brand
-   light, never a deforming outline.
+   FIREBLAZE LIQUID GLASS — the optical cursor layer.
+   A single transparent canvas between the planet (1) and the content (10). It
+   carries only light: bent warm environment detail, a Fresnel rim and the
+   ripple waves. Text, buttons, navigation, forms and photography all sit in
+   later layers, so the optics can never reach them.
+   Desktop only — never starts on touch, under reduced motion, or without
+   WebGL, in which case this element stays an empty, invisible surface.
+   The native cursor is deliberately preserved: the effect is the environment
+   responding to movement, not a graphic standing in for the pointer.
    -------------------------------------------------------------------------- */
-html.fb-cursor,
-html.fb-cursor * {
-  cursor: none !important;
-}
-
-.fb-cursor-dot,
-.fb-cursor-halo {
+.liquid-glass {
   position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 9999;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
-  opacity: 0;
-  border-radius: 999px;
-  will-change: transform;
-  transition:
-    scale 260ms var(--ease-cine),
-    background-color 260ms ease,
-    box-shadow 260ms ease,
-    opacity 220ms ease;
-}
-
-/* The pointer itself: an exact circle of brand orange that never lags. */
-.fb-cursor-dot {
-  width: 7px;
-  height: 7px;
-  background: var(--env-accent, #ff5722);
-  box-shadow: 0 0 8px 1px color-mix(in oklab, var(--env-accent, #ff5722) 65%, transparent);
-}
-
-/* The trailing halo: a soft, warm glow — light, never a ring. */
-.fb-cursor-halo {
-  width: 34px;
-  height: 34px;
-  background: radial-gradient(
-    circle,
-    color-mix(in oklab, var(--env-accent, #ff5722) 28%, transparent) 0%,
-    color-mix(in oklab, var(--env-accent, #ff5722) 12%, transparent) 42%,
-    transparent 72%
-  );
-}
-
-/* Over anything interactive the halo swells warmly; the dot stays crisp. */
-.fb-cursor-halo[data-mode="hover"] {
-  scale: 1.9;
-}
-.fb-cursor-dot[data-mode="hover"] {
-  scale: 0.88;
-}
-
-/* Over body copy the halo draws back so it never obscures the glyphs. */
-.fb-cursor-halo[data-mode="text"] {
-  scale: 0.5;
-}
-
-/* Press. */
-.fb-cursor-halo[data-down="1"] {
-  scale: 0.78;
-}
-.fb-cursor-dot[data-down="1"] {
-  scale: 0.7;
-}
-.fb-cursor-halo[data-mode="hover"][data-down="1"] {
-  scale: 1.45;
 }
 
 /* --------------------------------------------------------------------------
@@ -543,7 +536,8 @@ html.fb-cursor * {
   background-color: color-mix(in oklab, var(--env-veil) 82%, transparent);
 }
 
-/* Precision light sweep across a surface */
+/* Precision light sweep across a surface — warm, so the glint that crosses a
+   button belongs to the Fireblaze palette rather than a cold white streak. */
 .sheen {
   position: relative;
   overflow: hidden;
@@ -558,7 +552,7 @@ html.fb-cursor * {
   background: linear-gradient(
     100deg,
     transparent,
-    rgba(255, 255, 255, 0.42),
+    rgba(255, 236, 214, 0.46),
     transparent
   );
   transition: left 900ms var(--ease-cine);

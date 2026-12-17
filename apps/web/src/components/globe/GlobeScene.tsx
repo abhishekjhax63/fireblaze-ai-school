@@ -143,6 +143,10 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
           uIntensity: { value: 0.5 },
           uBrandTransition: { value: 0 },
           uAtmoBrand: { value: BRAND.atmo },
+          // Liquid-glass reflection — zero at rest, so the shell is untouched
+          // until the optical cursor actually moves.
+          uGlass: { value: 0 },
+          uGlassDir: { value: new THREE.Vector2(1, 0) },
         },
         transparent: true,
         blending: THREE.AdditiveBlending,
@@ -222,6 +226,18 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
       THREE.SRGBColorSpace,
     );
     atmoMat.uniforms.uIntensity.value = 0.46 * e.rim;
+
+    // Liquid-glass reflection: the pointer's travel energy, aimed along the
+    // direction it is actually moving, so the warm highlight sweeps around the
+    // planet's limb with the cursor and rests at nothing when the cursor stops.
+    atmoMat.uniforms.uGlass.value = pointer.speed * 0.8;
+    const gm = Math.hypot(pointer.x, pointer.y);
+    if (gm > 1e-3) {
+      (atmoMat.uniforms.uGlassDir.value as THREE.Vector2).set(
+        pointer.x / gm,
+        pointer.y / gm,
+      );
+    }
 
     // Feed the live transformation to the surface and the limb on every frame,
     // so the material actually rendered on screen always carries it.

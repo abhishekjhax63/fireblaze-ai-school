@@ -4,8 +4,7 @@ import { GeistMono } from "geist/font/mono";
 import "./globals.css";
 
 import Environment from "@/components/engine/Environment";
-import Cursor from "@/components/engine/Cursor";
-import OrangeMagic from "@/components/engine/OrangeMagic";
+import LiquidGlass from "@/components/engine/LiquidGlass";
 import ScrollEngine from "@/components/engine/ScrollEngine";
 import SmoothScroll from "@/components/engine/SmoothScroll";
 import SiteGlobe from "@/components/globe/SiteGlobe";
@@ -89,9 +88,6 @@ export default function RootLayout({
         <ScrollEngine />
         <Environment />
 
-        {/* FIREBLAZE ORANGE MAGIC — the cursor-reactive energy field behind the Earth */}
-        <OrangeMagic />
-
         <SmoothScroll />
 
         {/* The signature element, mounted once for the whole site */}
@@ -110,8 +106,9 @@ export default function RootLayout({
         <SectionIndicator />
         <UtilityDock />
 
-        {/* Premium cursor (desktop only; skipped on touch + reduced motion) */}
-        <Cursor />
+        {/* Premium optical-glass interaction (desktop only; never on touch,
+            reduced motion, or without WebGL) */}
+        <LiquidGlass />
 
         <div id="site-content">
           {children}

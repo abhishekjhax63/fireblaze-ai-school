@@ -39,13 +39,22 @@ export default function ScrollEngine() {
     };
 
     /* ---------------------------------------------------------- pointer */
+    let pointerAt = performance.now();
     const onPointerMove = (e: PointerEvent) => {
-      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
-      pointer.y = -((e.clientY / window.innerHeight) * 2 - 1);
-      pointer.active = true;
-    };
-    const onPointerLeave = () => {
-      pointer.active = false;
+      const now = performance.now();
+      const dt = Math.max(1, now - pointerAt);
+      pointerAt = now;
+      const nx = (e.clientX / window.innerWidth) * 2 - 1;
+      const ny = -((e.clientY / window.innerHeight) * 2 - 1);
+      // Travel speed in normalized screen units per second, squashed into
+      // 0..1. The globe reads it as the energy for the optical reflection on
+      // its limb, so the light travels with the pointer and settles when it
+      // stops.
+      const travel =
+        (Math.hypot(nx - pointer.x, ny - pointer.y) * 1000) / dt / 8;
+      pointer.speed = Math.min(1, Math.max(pointer.speed, travel));
+      pointer.x = nx;
+      pointer.y = ny;
     };
 
     /* ---------------------------------------- velocity decay rAF (shared) */
@@ -59,6 +68,10 @@ export default function ScrollEngine() {
       const k = Math.pow(0.0025, dt / 1000);
       smooth *= k;
       scroll.velocity = Math.max(-1, Math.min(1, smooth * 0.6));
+      // Pointer energy settles a little faster than the scroll, so the limb
+      // reflection reads as an immediate response rather than a lingering glow.
+      pointer.speed *= Math.pow(0.0004, dt / 1000);
+      if (pointer.speed < 0.001) pointer.speed = 0;
       // Refresh the cached spans roughly twice a second so the camera stays
       // locked to the sections as their measured heights settle.
       if (++frames % 30 === 0) measureSpans();
@@ -147,7 +160,6 @@ export default function ScrollEngine() {
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     window.addEventListener("pointerdown", onPointerMove, { passive: true });
-    document.addEventListener("pointerleave", onPointerLeave);
     window.addEventListener("resize", rescan);
 
     onScroll();
@@ -159,7 +171,6 @@ export default function ScrollEngine() {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerdown", onPointerMove);
-      document.removeEventListener("pointerleave", onPointerLeave);
       window.removeEventListener("resize", rescan);
       sectionIO.disconnect();
       revealIO.disconnect();
