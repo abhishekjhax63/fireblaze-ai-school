@@ -149,8 +149,8 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
           uIntensity: { value: 0.5 },
           uBrandTransition: { value: 0 },
           uAtmoBrand: { value: BRAND.atmo },
-          // Liquid-glass reflection — zero at rest, so the shell is untouched
-          // until the optical cursor actually moves.
+          // Pointer reflection — zero at rest, so the shell is untouched
+          // until the pointer actually moves.
           uGlass: { value: 0 },
           uGlassDir: { value: new THREE.Vector2(1, 0) },
         },
@@ -233,9 +233,9 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
     );
     atmoMat.uniforms.uIntensity.value = 0.46 * e.rim;
 
-    // Liquid-glass reflection: the pointer's travel energy, aimed along the
+    // Pointer reflection: the pointer's travel energy, aimed along the
     // direction it is actually moving, so the warm highlight sweeps around the
-    // planet's limb with the cursor and rests at nothing when the cursor stops.
+    // planet's limb with the pointer and rests at nothing when it stops.
     atmoMat.uniforms.uGlass.value = pointer.speed * 0.8;
     const gm = Math.hypot(pointer.x, pointer.y);
     if (gm > 1e-3) {

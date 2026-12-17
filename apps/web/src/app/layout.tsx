@@ -4,8 +4,8 @@ import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import "./globals.css";
 
+import EnergyField from "@/components/engine/EnergyField";
 import Environment from "@/components/engine/Environment";
-import LiquidGlass from "@/components/engine/LiquidGlass";
 import ScrollEngine from "@/components/engine/ScrollEngine";
 import SmoothScroll from "@/components/engine/SmoothScroll";
 import SiteGlobe from "@/components/globe/SiteGlobe";
@@ -119,9 +119,9 @@ export default function RootLayout({
         <SectionIndicator />
         <UtilityDock />
 
-        {/* Premium optical-glass interaction (desktop only; never on touch,
-            reduced motion, or without WebGL) */}
-        <LiquidGlass />
+        {/* Signature reactive energy field — the environment itself responds to
+            the pointer. Decorative, pointer-events: none, behind all content. */}
+        <EnergyField />
 
         <div id="site-content">
           {children}

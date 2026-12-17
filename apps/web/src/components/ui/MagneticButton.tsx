@@ -104,13 +104,25 @@ export function MagneticButton({
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const mx = e.clientX - (r.left + r.width / 2);
     const my = e.clientY - (r.top + r.height / 2);
-    el.style.transform = `translate3d(${(mx * 0.14).toFixed(2)}px, ${(my * 0.2).toFixed(2)}px, 0)`;
+    // A constant -1.5px so the surface lifts as the pointer arrives, then the
+    // magnetic pull rides on top of it.
+    el.style.transform = `translate3d(${(mx * 0.14).toFixed(2)}px, ${(my * 0.2 - 1.5).toFixed(2)}px, 0)`;
   };
 
   const onLeave = () => {
     const el = ref.current;
     if (el) el.style.transform = "translate3d(0,0,0)";
   };
+
+  // Signature ignition layer — the thin orange light that travels the perimeter
+  // on hover. The orange CTA is the one surface warm enough to carry it; every
+  // other variant keeps its own restraint.
+  const inner = (
+    <>
+      {variant === "fire" && <span aria-hidden className="btn-ignite" />}
+      {children}
+    </>
+  );
 
   // Orbital and Editorial carry their own bespoke trailing-icon motion, so the
   // shared "step forward on hover" arrow rule is skipped for them.
@@ -147,7 +159,7 @@ export function MagneticButton({
           onPointerMove={onMove}
           onPointerLeave={onLeave}
         >
-          {children}
+          {inner}
         </a>
       );
     }
@@ -160,7 +172,7 @@ export function MagneticButton({
         onPointerMove={onMove}
         onPointerLeave={onLeave}
       >
-        {children}
+        {inner}
       </Link>
     );
   }
@@ -176,7 +188,7 @@ export function MagneticButton({
       onPointerMove={onMove}
       onPointerLeave={onLeave}
     >
-      {children}
+      {inner}
     </button>
   );
 }

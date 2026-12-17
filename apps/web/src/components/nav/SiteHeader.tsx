@@ -10,8 +10,8 @@ import { cn } from "@/lib/utils";
 /**
  * The floating header. The brand sits alone on the left inside a dedicated
  * ivory optical-glass plate — it waits over photographs, the planet and the
- * cursor smoke, so it must carry its own surface rather than rely on whatever
- * happens to be behind it. The right carries a small white rectangular
+ * reactive energy field, so it must carry its own surface rather than rely on
+ * whatever happens to be behind it. The right carries a small white rectangular
  * "Talk to us" action next to a separate square menu button.
  */
 export default function SiteHeader() {

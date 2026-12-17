@@ -436,17 +436,17 @@ html.lenis body {
 }
 
 /* --------------------------------------------------------------------------
-   FIREBLAZE LIQUID GLASS — the optical cursor layer.
+   REACTIVE ENERGY FIELD — the environment's response layer.
    A single transparent canvas between the planet (1) and the content (10). It
-   carries only light: bent warm environment detail, a Fresnel rim and the
-   ripple waves. Text, buttons, navigation, forms and photography all sit in
-   later layers, so the optics can never reach them.
-   Desktop only — never starts on touch, under reduced motion, or without
-   WebGL, in which case this element stays an empty, invisible surface.
-   The native cursor is deliberately preserved: the effect is the environment
-   responding to movement, not a graphic standing in for the pointer.
+   carries only light and geometry: geometric nodes, micro-lines, contours and
+   crosshairs that wake as the pointer passes near them. It is never a graphic
+   standing in for the cursor — the native cursor is always visible, and this
+   layer just lets the environment answer movement. Decorative only, so it can
+   never intercept a click or a gesture.
+   Desktop only — never starts on touch, under reduced motion, or without a
+   canvas context, in which case this element stays empty and invisible.
    -------------------------------------------------------------------------- */
-.liquid-glass {
+.energy-field {
   position: fixed;
   inset: 0;
   z-index: 2;
@@ -598,9 +598,60 @@ html.lenis body {
 .btn-surface:hover::after {
   opacity: 0.85;
 }
-/* Press feedback: a quick internal light rather than a colour jump. */
+/* Press feedback: a short internal energy pulse rather than a colour jump —
+   the surface highlight breathes out once, then settles back to its hover
+   state when the pointer is released. */
+@keyframes btn-ignition-pulse {
+  0% {
+    transform: scale(0.82);
+    opacity: 0.5;
+  }
+  42% {
+    transform: scale(1.05);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
 .btn-surface:active::after {
   opacity: 1;
+  animation: btn-ignition-pulse 480ms var(--ease-spring);
+}
+
+/* Precision Ignition — the perimeter light. A masked conic hairline that only
+   ignites while the pointer is on the button, so an idle CTA carries no
+   running animation. --fb-edge-angle is registered above, so the light glides
+   around the edge instead of stepping. */
+.btn-ignite {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  opacity: 0;
+  transition: opacity 520ms var(--ease-cine);
+  background: conic-gradient(
+    from var(--fb-edge-angle, 0deg),
+    transparent 0deg,
+    color-mix(in oklab, #ffd0aa 92%, transparent) 30deg,
+    #ff852b 66deg,
+    color-mix(in oklab, #ff852b 0%, transparent) 132deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.btn-surface:hover .btn-ignite {
+  opacity: 0.95;
+  animation: fb-edge-orbit 2.4s linear infinite;
 }
 
 /* Orbital — a premium dark surface. The trailing icon is promoted into a
@@ -690,9 +741,33 @@ html.lenis body {
   transition: transform 520ms var(--ease-cine);
 }
 
+/* The active section number rolls over instead of snapping. */
+@keyframes fb-num-roll {
+  from {
+    transform: translateY(58%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+.num-roll {
+  animation: fb-num-roll 520ms var(--ease-cine);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tilt {
     transform: none;
+  }
+  .num-roll {
+    animation: none;
+  }
+  .btn-surface:active::after {
+    animation: none;
+  }
+  .btn-surface:hover .btn-ignite {
+    animation: none;
   }
 }
 
