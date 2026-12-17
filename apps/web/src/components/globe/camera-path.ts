@@ -119,3 +119,34 @@ export function sceneFraction(
   const frac = clamp01((centre - spans[i].top) / Math.max(1, spans[i].height));
   return sceneAt(i, total, smooth01(clamp01((frac - 0.5) * 2)));
 }
+
+/**
+ * Where the planet's brand transformation sits, 0..1.
+ *
+ * Anchored to the real sections, never to a global scroll percentage: the hero
+ * is pure Blue Marble (0), the recolour begins the moment the hero leaves the
+ * viewport, and it completes by the time the Programs section reaches the
+ * viewport centre (1). Everything after that — and every interior page — holds
+ * the branded orange-and-ivory surface. Because it is a plain function of the
+ * measured positions it is perfectly smooth and fully reversible on scroll up.
+ *
+ *   hero        → 0.00
+ *   leaving hero → begins
+ *   about band  → ~0.5
+ *   programs    → 1.00
+ */
+export function brandTransition(
+  spans: { top: number; height: number }[],
+  centre: number,
+  progress: number,
+) {
+  if (spans.length >= 4) {
+    // Section 0 is the hero; the recolour runs from leaving it (the top of
+    // section 1) to reaching the Programs section (index 3 on the homepage).
+    const start = spans[1].top;
+    const end = spans[3].top;
+    return smooth01(clamp01((centre - start) / Math.max(1, end - start)));
+  }
+  // Few sections (interior pages): ramp across the opening band of the scroll.
+  return smooth01(clamp01((progress - 0.04) / 0.2));
+}

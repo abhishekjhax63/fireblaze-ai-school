@@ -5,7 +5,7 @@ import "./globals.css";
 
 import Environment from "@/components/engine/Environment";
 import Cursor from "@/components/engine/Cursor";
-import FluidSmoke from "@/components/engine/FluidSmoke";
+import OrangeMagic from "@/components/engine/OrangeMagic";
 import ScrollEngine from "@/components/engine/ScrollEngine";
 import SmoothScroll from "@/components/engine/SmoothScroll";
 import SiteGlobe from "@/components/globe/SiteGlobe";
@@ -89,8 +89,8 @@ export default function RootLayout({
         <ScrollEngine />
         <Environment />
 
-        {/* The pointer-reactive fluid smoke — warm atmosphere behind the Earth */}
-        <FluidSmoke />
+        {/* FIREBLAZE ORANGE MAGIC — the cursor-reactive energy field behind the Earth */}
+        <OrangeMagic />
 
         <SmoothScroll />
 

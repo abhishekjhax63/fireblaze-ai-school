@@ -1,17 +1,24 @@
 /**
  * Shaders for the Fireblaze Earth.
  *
- * The planet is real orbital photography, lit physically. Nothing is
- * recoloured: the shader only *lights* the maps — NASA Blue Marble albedo with
- * its deep-blue oceans, green vegetation, tan deserts and white ice; a
- * reflectance map that separates ocean from land; a tangent-space relief map;
- * a night city-lights emission map.
+ * The planet opens as real orbital photography — the NASA Blue Marble albedo —
+ * and is then carried, purely by scroll, into the Fireblaze brand surface:
+ * rich orange-red oceans beneath luminous ivory continents. One persistent mesh
+ * and one shader do the whole transformation, so nothing is ever remounted or
+ * hard-swapped between sections and the change is completely reversible.
  *
- * Four shells do the work:
- *   • earth  — surface shading, relief, terminator, city lights, ocean glint
+ * The recolour is mask-driven, never a global filter: a geographically accurate
+ * land/water test recolours oceans and continents independently, while the
+ * photograph's own luminance is reused as a relief signal so coastlines,
+ * shelves, deserts and mountain shading all survive the transition.
+ *
+ * Six shells do the work:
+ *   • earth  — surface recolour, relief, terminator, city lights, ocean glint
  *   • cloud  — an independent rotating deck slightly above the surface
  *   • atmo   — a thin back-side scattering limb
  *   • flare  — the controlled solar flare when the sun enters the frame
+ *   • arc/node — the geographical connection network drawn over the branded
+ *                globe (see ConnectionNetwork)
  *
  * Everything is shaded in linear light and written through a filmic tonemap.
  * The day/night cycle is a real solar-direction rotation, so the visible face
@@ -60,6 +67,18 @@ export const earthFragment = /* glsl */ `
   uniform float uNightMix;
   uniform float uRelief;
 
+  // FIREBLAZE BRAND STATE.
+  // uBrandTransition is the scroll-driven transformation: 0 = natural blue
+  // Earth, 1 = the branded orange-and-ivory Earth. The three ocean stops and
+  // two land stops are the reference palette; uAtmoBrand is its warm limb.
+  uniform float uBrandTransition;
+  uniform vec3 uOcean;
+  uniform vec3 uOceanHi;
+  uniform vec3 uOceanShadow;
+  uniform vec3 uLand;
+  uniform vec3 uLandShadow;
+  uniform vec3 uAtmoBrand;
+
   varying vec2 vUv;
   varying vec3 vNormalW;
   varying vec3 vPosW;
@@ -102,7 +121,22 @@ export const earthFragment = /* glsl */ `
 
     // Deep open water reads a little darker and bluer than coastal shelf —
     // what makes an orbital photograph's oceans legible as water and not paint.
-    albedo *= mix(vec3(1.0), vec3(0.70, 0.86, 1.05), ocean * 0.85);
+    // The blue push is retired as the brand takes over, so the transformed
+    // ocean is orange rather than muddy orange-blue.
+    albedo *= mix(vec3(1.0), vec3(0.70, 0.86, 1.05), ocean * 0.85 * (1.0 - uBrandTransition));
+
+    // ── FIREBLAZE BRAND RECOLOUR ─────────────────────────────────────────
+    // A per-material transformation, not a filter: the same satellite-derived
+    // ocean mask that separates sea from land repaints the two independently,
+    // so coastlines, islands, shelf edges and mountain shadows all survive.
+    // The luminance of the real albedo is retained as a detail multiplier, so
+    // the flat brand colour still carries the terrain's texture instead of
+    // looking like paint.
+    float detail = dot(albedo, vec3(0.299, 0.587, 0.114));
+    vec3 brandOcean = uOcean * (0.80 + detail * 0.55);
+    vec3 brandLand = uLand * (0.76 + detail * 0.50);
+    vec3 brandAlbedo = mix(brandLand, brandOcean, ocean);
+    albedo = mix(albedo, brandAlbedo, uBrandTransition);
 
     // Sunlight colour: neutral at noon, deepening to amber through the
     // terminator so the sunset band belongs to the same light as the interface.
@@ -113,16 +147,23 @@ export const earthFragment = /* glsl */ `
     float day = smoothstep(-0.14, 0.28, dGeo);
     float ndl = clamp((d + 0.10) / 1.10, 0.0, 1.0);
 
-    // City lights: only where the sun has set, and only over land.
+    // City lights: only where the sun has set, and only over land. They retire
+    // as the brand takes over — the branded Earth is lit by its own network, not
+    // by yellow city glow.
+    float nightFade = uNightMix * (1.0 - uBrandTransition * 0.8);
     vec3 lightMap = texture2D(uLights, vUv).rgb;
     float lightLum = max(lightMap.r, max(lightMap.g, lightMap.b));
     lightLum = smoothstep(0.06, 0.55, lightLum);
-    vec3 cities = lightMap * 2.2 * uNightMix +
-                  vec3(1.0, 0.76, 0.44) * lightLum * 1.35 * uNightMix;
+    vec3 cities = lightMap * 2.2 * nightFade +
+                  vec3(1.0, 0.76, 0.44) * lightLum * 1.35 * nightFade;
 
-    // Small ambient so the night side is a real night surface, not a hole.
+    // Small ambient so the night side is a real night surface, not a hole. On
+    // the branded Earth the dark side settles into the deep brand shadow — a
+    // crimson ocean and a warm-grey land — instead of black.
     vec3 daySide = albedo * sunColor * (0.06 + 1.26 * ndl);
-    vec3 nightSide = albedo * 0.028 + cities * (1.0 - ocean * 0.92);
+    vec3 brandNight = mix(uLandShadow, uOceanShadow, ocean) * 0.30;
+    vec3 nightSide = albedo * mix(0.028, 0.085, uBrandTransition) + cities * (1.0 - ocean * 0.92);
+    nightSide = mix(nightSide, brandNight, uBrandTransition * (1.0 - day));
     vec3 col = mix(nightSide, daySide, day);
 
     // Warm forward scattering hugging the terminator — the reason a real
@@ -142,10 +183,17 @@ export const earthFragment = /* glsl */ `
     col *= 1.0 - shadow * 0.30 * day * uShadow;
 
     // Atmospheric limb on the surface itself: a thin Rayleigh wash that reads
-    // blue at the edge of the disc and warms where it meets the sun.
+    // blue at the edge of the disc and warms where it meets the sun. As the
+    // brand takes over the limb becomes the reference's warm ivory glow.
     float fres = pow(1.0 - max(dot(normalize(vNormalW), viewDir), 0.0), 3.6);
     vec3 atmoTint = mix(uAtmoColor, vec3(1.0, 0.72, 0.46), uSunWarm * 0.55);
+    atmoTint = mix(atmoTint, uAtmoBrand, uBrandTransition * 0.85);
     col += atmoTint * fres * (0.05 + 0.42 * day) * uAtmo;
+
+    // The lit branded ocean catches a broad warm highlight — the bright water
+    // of the reference — as a separate term from the tight solar glint above,
+    // so the sea reads as luminous rather than flat.
+    col += uOceanHi * ocean * uBrandTransition * 0.11 * (0.35 + 0.65 * ndl);
 
     col = aces(col * 1.04);
 
@@ -218,6 +266,8 @@ export const atmoFragment = /* glsl */ `
   uniform vec3 uSun;
   uniform float uIntensity;
   uniform float uSunWarm;
+  uniform float uBrandTransition;
+  uniform vec3 uAtmoBrand;
 
   varying vec3 vNormalW;
   varying vec3 vPosW;
@@ -246,9 +296,12 @@ export const atmoFragment = /* glsl */ `
     float alpha = fres * uIntensity * (0.10 + 0.90 * lit);
     if (alpha < 0.004) discard;
 
+    // The limb shifts from a blue Rayleigh wash to the branded warm ivory rim
+    // as the Earth transforms, so the transformed globe is edged in brand light.
+    vec3 limb = mix(uColor, uAtmoBrand, uBrandTransition * 0.9);
     vec3 c =
-      uColor * (0.55 + 0.62 * lit) +
-      vec3(1.0, 0.70, 0.42) * mie * 0.34 * (0.25 + 0.75 * uSunWarm);
+      limb * (0.55 + 0.62 * lit) +
+      mix(vec3(1.0, 0.70, 0.42), uAtmoBrand, uBrandTransition * 0.7) * mie * 0.34 * (0.25 + 0.75 * uSunWarm);
     gl_FragColor = vec4(pow(max(c, 0.0), vec3(1.0 / 2.2)), alpha);
   }
 `;
@@ -348,5 +401,116 @@ export const flareFragment = /* glsl */ `
     if (a < 0.002) discard;
 
     gl_FragColor = vec4(uColor * shape, clamp(a, 0.0, 1.0));
+  }
+`;
+
+/* ------------------------------------------------- connection network */
+
+/**
+ * The geographical connection network drawn over the branded planet.
+ *
+ * Thin ivory great-circle arcs carry a travelling warm pulse, with a subset of
+ * the paths drawn as a dotted "orbital" trail for a second rhythm, and small
+ * luminous nodes marking the cities. Everything is depth-tested against the
+ * surface, so an arc crossing the far side of the globe is occluded rather than
+ * drawn over the disc.
+ */
+export const arcVertex = /* glsl */ `
+  attribute float aProg;
+  attribute float aSeed;
+  attribute float aDash;
+
+  varying float vProg;
+  varying float vSeed;
+  varying float vDash;
+
+  void main() {
+    vProg = aProg;
+    vSeed = aSeed;
+    vDash = aDash;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+export const arcFragment = /* glsl */ `
+  uniform float uTime;
+  uniform float uOpacity;
+  uniform vec3 uColor;
+  uniform vec3 uPulse;
+  uniform float uDashFreq;
+
+  varying float vProg;
+  varying float vSeed;
+  varying float vDash;
+
+  void main() {
+    if (uOpacity < 0.002) discard;
+
+    // A barely-there hairline so the network reads as an engraved grid.
+    float base = 0.22;
+
+    // A single pulse per arc, travelling its length on a staggered loop.
+    float head = fract(uTime * 0.14 + vSeed);
+    float d = vProg - head;
+    d = d - floor(d + 0.5);
+    float pulse = exp(-pow(d / 0.045, 2.0));
+
+    // A soft comet tail trailing behind the pulse.
+    float t = vProg - head + 0.18;
+    t = t - floor(t + 0.5);
+    float tail = exp(-pow(t / 0.13, 2.0)) * 0.35;
+
+    float c = base + pulse * 0.9 + tail;
+
+    // A subset of the paths is drawn as a dotted orbital trail rather than a
+    // solid hairline, which is what gives the network its second rhythm.
+    float dash = mix(1.0, step(0.42, fract(vProg * uDashFreq)), vDash);
+    c *= dash;
+    if (c < 0.002) discard;
+
+    vec3 col = uColor * base * dash + uPulse * (pulse * 0.95 + tail) * dash;
+    gl_FragColor = vec4(col, c * uOpacity);
+  }
+`;
+
+export const nodeVertex = /* glsl */ `
+  attribute float aSeed;
+  uniform float uPixelRatio;
+  uniform float uSize;
+
+  varying float vSeed;
+
+  void main() {
+    vSeed = aSeed;
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    gl_Position = projectionMatrix * mv;
+    // Mild distance attenuation so nodes stay small but legible.
+    gl_PointSize = uSize * uPixelRatio * (2.6 / max(0.6, -mv.z));
+  }
+`;
+
+export const nodeFragment = /* glsl */ `
+  uniform float uTime;
+  uniform float uOpacity;
+  uniform vec3 uNode;
+  uniform vec3 uCore;
+
+  varying float vSeed;
+
+  void main() {
+    vec2 p = gl_PointCoord - vec2(0.5);
+    float r = length(p) * 2.0;
+    if (r > 1.0) discard;
+
+    float core = smoothstep(1.0, 0.0, r);
+    // An expanding ring per node, staggered by its seed.
+    float t = fract(uTime * 0.42 + vSeed);
+    float ring = exp(-pow((r - t) / 0.09, 2.0)) * (1.0 - t);
+
+    vec3 c = uCore * pow(core, 2.4) + uNode * ring * 0.9;
+    float a = (core * 0.95 + ring * 0.85) * uOpacity;
+    if (a < 0.004) discard;
+
+    gl_FragColor = vec4(c, a);
   }
 `;

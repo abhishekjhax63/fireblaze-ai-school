@@ -5,9 +5,10 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { loadGlobeTextures, type GlobeTextures } from "@/lib/globe-textures";
 import { sampleEarth } from "@/lib/environment";
-import { pointer, scroll, type Quality } from "@/lib/scene-store";
+import { pointer, scroll, brand, type Quality } from "@/lib/scene-store";
 import { GLOBE_RADIUS } from "./geo";
-import { SCENES, frameStation, sceneFraction } from "./camera-path";
+import { SCENES, brandTransition, frameStation, sceneFraction } from "./camera-path";
+import ConnectionNetwork from "./ConnectionNetwork";
 import {
   atmoFragment,
   atmoVertex,
@@ -31,6 +32,23 @@ const _sunView = new THREE.Vector3();
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+
+/**
+ * The FIREBLAZE brand Earth — the reference palette for the transformed state.
+ *
+ * Ocean: base / highlight / shadow, land: ivory / shadow, atmosphere: the warm
+ * ivory limb. These drive `uBrandTransition` inside the surface shader, which
+ * repaints land and ocean independently from the satellite land/ocean mask, so
+ * the geography survives the recolour.
+ */
+const BRAND = {
+  ocean: new THREE.Color("#E54B1D"),
+  oceanHi: new THREE.Color("#FF7945"),
+  oceanShadow: new THREE.Color("#A92B12"),
+  land: new THREE.Color("#FFF0D5"),
+  landShadow: new THREE.Color("#D8C3A6"),
+  atmo: new THREE.Color("#FFE3BC"),
+};
 
 /**
  * The persistent Fireblaze Earth.
@@ -83,6 +101,14 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
           uSunWarm: { value: 0.18 },
           uAtmo: { value: 0.4 },
           uAtmoColor: { value: new THREE.Color("#7eb0ff") },
+          // The scroll-driven brand transformation, plus its reference palette.
+          uBrandTransition: { value: 0 },
+          uOcean: { value: BRAND.ocean },
+          uOceanHi: { value: BRAND.oceanHi },
+          uOceanShadow: { value: BRAND.oceanShadow },
+          uLand: { value: BRAND.land },
+          uLandShadow: { value: BRAND.landShadow },
+          uAtmoBrand: { value: BRAND.atmo },
         },
       }),
     [quality],
@@ -115,6 +141,8 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
           uSun: { value: sunRef.current.clone() },
           uSunWarm: { value: 0.18 },
           uIntensity: { value: 0.5 },
+          uBrandTransition: { value: 0 },
+          uAtmoBrand: { value: BRAND.atmo },
         },
         transparent: true,
         blending: THREE.AdditiveBlending,
@@ -142,10 +170,18 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
     // the camera flies, so the terminator lands on the scene it was composed
     // for however tall that section is. Falling back to raw progress keeps the
     // lighting continuous before the section spans have been measured.
-    const f = sceneFraction(scroll.spans, scroll.y + state.size.height * 0.5);
-    const e = sampleEarth(
-      scroll.spans.length >= 2 ? f / (SCENES.length - 1) : p,
-    );
+    const centre = scroll.y + state.size.height * 0.5;
+    const f = sceneFraction(scroll.spans, centre);
+    const docFrac = scroll.spans.length >= 2 ? f / (SCENES.length - 1) : p;
+    const e = sampleEarth(docFrac);
+
+    // The brand transformation is a second, independent scroll channel anchored
+    // to the measured sections themselves: pure Blue Marble through the hero,
+    // warming as it leaves, and complete by the Programs section. Because it is
+    // a plain function of the section positions it is continuous, smooth and
+    // fully reversible — and nothing else can reset it to blue.
+    const t = brandTransition(scroll.spans, centre, p);
+    brand.value = t;
 
     // The sun arcs *relative to the camera*, so the terminator always lands
     // where the scene's composition can afford it however far the camera has
@@ -187,6 +223,11 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
     );
     atmoMat.uniforms.uIntensity.value = 0.46 * e.rim;
 
+    // Feed the live transformation to the surface and the limb on every frame,
+    // so the material actually rendered on screen always carries it.
+    earthMat.uniforms.uBrandTransition.value = t;
+    atmoMat.uniforms.uBrandTransition.value = t;
+
     flareRef.current = e.flare;
 
     // The cloud deck drifts independently. Its accumulated rotation is fed back
@@ -215,6 +256,11 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
         {quality === "high" && (
           <CloudShell ref={cloudRef} material={cloudMat} seg={seg} />
         )}
+
+        {/* The geographical connection network. It shares the globe group's
+            transform, so it rotates with the planet and is depth-tested against
+            the surface; it fades in on the same brand value as the recolour. */}
+        <ConnectionNetwork quality={quality} />
       </group>
 
       {/* A hairline of atmosphere: 1.2% larger than the surface, so the limb

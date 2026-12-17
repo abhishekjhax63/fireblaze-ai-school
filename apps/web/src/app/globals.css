@@ -382,13 +382,16 @@ html.lenis body {
 }
 
 /* --------------------------------------------------------------------------
-   Fireblaze cursor — a precision dot and a trailing ring.
+   Fireblaze cursor — a small circular precision cursor trailed by a delicate
+   halo.
    The native cursor is hidden only while the custom one is mounted (the
    component adds `fb-cursor` to <html> and never mounts on touch or reduced
    motion), so this never strands a pointer device without a cursor.
    Position is the inline translate3d written each frame; size and state ride
    the compositor-friendly `scale` property, which is independent of that
    transform, so the spring and the state never fight over one declaration.
+   Both elements stay perfectly circular in every state — the cursor is brand
+   light, never a deforming outline.
    -------------------------------------------------------------------------- */
 html.fb-cursor,
 html.fb-cursor * {
@@ -396,71 +399,64 @@ html.fb-cursor * {
 }
 
 .fb-cursor-dot,
-.fb-cursor-ring {
+.fb-cursor-halo {
   position: fixed;
   top: 0;
   left: 0;
   z-index: 9999;
   pointer-events: none;
   opacity: 0;
+  border-radius: 999px;
   will-change: transform;
   transition:
     scale 260ms var(--ease-cine),
-    width 260ms var(--ease-cine),
-    height 260ms var(--ease-cine),
     background-color 260ms ease,
-    border-color 260ms ease,
-    border-radius 260ms var(--ease-cine),
+    box-shadow 260ms ease,
     opacity 220ms ease;
 }
 
+/* The pointer itself: an exact circle of brand orange that never lags. */
 .fb-cursor-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
+  width: 7px;
+  height: 7px;
   background: var(--env-accent, #ff5722);
+  box-shadow: 0 0 8px 1px color-mix(in oklab, var(--env-accent, #ff5722) 65%, transparent);
 }
 
-.fb-cursor-ring {
-  width: 32px;
-  height: 32px;
-  border-radius: 999px;
-  border: 1.5px solid color-mix(in oklab, var(--env-accent, #ff5722) 62%, transparent);
-  background: color-mix(in oklab, var(--env-accent, #ff5722) 9%, transparent);
+/* The trailing halo: a soft, warm glow — light, never a ring. */
+.fb-cursor-halo {
+  width: 34px;
+  height: 34px;
+  background: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--env-accent, #ff5722) 28%, transparent) 0%,
+    color-mix(in oklab, var(--env-accent, #ff5722) 12%, transparent) 42%,
+    transparent 72%
+  );
 }
 
-/* Over anything interactive the ring swells and takes the accent in full. */
-.fb-cursor-ring[data-mode="hover"] {
-  scale: 1.62;
-  border-color: color-mix(in oklab, var(--env-accent, #ff5722) 90%, transparent);
-  background: color-mix(in oklab, var(--env-accent, #ff5722) 6%, transparent);
+/* Over anything interactive the halo swells warmly; the dot stays crisp. */
+.fb-cursor-halo[data-mode="hover"] {
+  scale: 1.9;
 }
 .fb-cursor-dot[data-mode="hover"] {
-  width: 5px;
-  height: 5px;
+  scale: 0.88;
 }
 
-/* Over body copy the ring collapses into a caret and the dot retires. */
-.fb-cursor-ring[data-mode="text"] {
-  scale: 0.07 0.86;
-  border-radius: 1px;
-  border-color: transparent;
-  background: var(--env-accent, #ff5722);
-}
-.fb-cursor-dot[data-mode="text"] {
-  scale: 0;
-  opacity: 0;
+/* Over body copy the halo draws back so it never obscures the glyphs. */
+.fb-cursor-halo[data-mode="text"] {
+  scale: 0.5;
 }
 
 /* Press. */
-.fb-cursor-ring[data-down="1"] {
-  scale: 0.82;
+.fb-cursor-halo[data-down="1"] {
+  scale: 0.78;
 }
 .fb-cursor-dot[data-down="1"] {
-  scale: 0.6;
+  scale: 0.7;
 }
-.fb-cursor-ring[data-mode="hover"][data-down="1"] {
-  scale: 1.3;
+.fb-cursor-halo[data-mode="hover"][data-down="1"] {
+  scale: 1.45;
 }
 
 /* --------------------------------------------------------------------------

@@ -39,6 +39,16 @@ export const pointer = {
   active: false,
 };
 
+/**
+ * Brand transformation of the planet, 0..1.
+ *
+ * Written each frame by the globe and read by anything that must appear with
+ * the branded surface (the geographical connection network). It is derived from
+ * the measured section positions rather than global scroll percentage, so the
+ * recolour is anchored to the About and Programs sections it was composed for.
+ */
+export const brand = { value: 0 };
+
 /* --------------------------------------------------- reactive, low-frequency */
 export type ReactiveState = {
   /** Active section index (0-based, in DOM order). */

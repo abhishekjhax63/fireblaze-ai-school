@@ -1,8 +1,8 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
-import { detectQuality } from "@/lib/scene-store";
+import { brand, detectQuality } from "@/lib/scene-store";
 import GlobeScene from "./GlobeScene";
 
 /**
@@ -30,6 +30,36 @@ export default function GlobeCanvas() {
           <GlobeScene quality={quality} />
         </Suspense>
       </Canvas>
+
+      {process.env.NODE_ENV !== "production" && <BrandDebug />}
+    </div>
+  );
+}
+
+/**
+ * DEV-ONLY. Reads the live `uBrandTransition` straight off the running scene so
+ * the scroll-driven colour range can be checked against the reference stops
+ * (0.00 blue · 0.25 leaving hero · 0.50 about · 0.75 · 1.00 branded). Because
+ * `process.env.NODE_ENV` is inlined at build time this branch — including its
+ * rAF loop — is removed entirely from the production bundle, so nothing ships
+ * to visitors.
+ */
+function BrandDebug() {
+  const ref = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    let raf = 0;
+    const tick = () => {
+      if (ref.current) ref.current.textContent = brand.value.toFixed(3);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  return (
+    <div className="pointer-events-none fixed bottom-3 left-3 z-[9999] rounded bg-black/75 px-2.5 py-1 font-mono text-[11px] leading-tight text-[#FFAA33]">
+      uBrandTransition <span ref={ref}>0.000</span>
     </div>
   );
 }
