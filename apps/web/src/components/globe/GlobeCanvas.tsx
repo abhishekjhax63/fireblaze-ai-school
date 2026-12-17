@@ -2,8 +2,17 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
-import { brand, detectQuality } from "@/lib/scene-store";
+import { brand, detectQuality, qualityRank } from "@/lib/scene-store";
 import GlobeScene from "./GlobeScene";
+
+/** Pixel-ratio ceiling per capability tier — the costliest single knob. */
+const DPR: Record<number, [number, number]> = {
+  4: [1, 2.0],
+  3: [1, 1.9],
+  2: [1, 1.5],
+  1: [1, 1.25],
+  0: [1, 1],
+};
 
 /**
  * The single WebGL canvas for the whole site.
@@ -11,14 +20,27 @@ import GlobeScene from "./GlobeScene";
  * Full-viewport and fixed behind the content, with pointer events disabled so
  * it never steals a click from the page. Device tier decides the pixel ratio
  * and the shader cost.
+ *
+ * The render loop is parked entirely while the tab is hidden rather than left
+ * running at the browser's throttled rate, so a backgrounded Fireblaze page
+ * consumes no GPU at all.
  */
 export default function GlobeCanvas() {
   const [quality] = useState(detectQuality);
+  const [active, setActive] = useState(true);
+
+  useEffect(() => {
+    const onVisibility = () => setActive(!document.hidden);
+    document.addEventListener("visibilitychange", onVisibility);
+    onVisibility();
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
 
   return (
     <div className="pointer-events-none fixed inset-0 z-[1]" aria-hidden>
       <Canvas
-        dpr={quality === "low" ? [1, 1.25] : [1, 1.9]}
+        dpr={DPR[qualityRank(quality)]}
+        frameloop={active ? "always" : "never"}
         gl={{
           antialias: true,
           alpha: true,

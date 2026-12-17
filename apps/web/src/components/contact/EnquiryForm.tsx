@@ -14,8 +14,13 @@ const INTERESTS = [
   "College partnership",
 ];
 
+/**
+ * `min-w-0` is load-bearing: a grid item defaults to `min-width: auto`, so the
+ * `<select>`'s widest option would otherwise set the track's floor and push the
+ * whole form past the viewport on a 320px phone.
+ */
 const inputClass =
-  "mt-2 w-full rounded-[var(--radius-sm)] border border-[var(--env-line)] bg-[color-mix(in_oklab,var(--env-surface)_50%,transparent)] px-4 py-3 text-[14px] text-[var(--env-text)] outline-none transition-colors placeholder:text-[var(--env-text-soft)] focus:border-molten";
+  "mt-2 w-full min-w-0 rounded-[var(--radius-sm)] border border-[var(--env-line)] bg-[color-mix(in_oklab,var(--env-surface)_50%,transparent)] px-4 py-3 text-[14px] text-[var(--env-text)] outline-none transition-colors placeholder:text-[var(--env-text-soft)] focus:border-molten";
 
 /**
  * Enquiry form.
@@ -48,7 +53,7 @@ export function EnquiryForm() {
   };
 
   return (
-    <form onSubmit={submit} className="glass rounded-[var(--radius-lg)] p-7">
+    <form onSubmit={submit} className="glass min-w-0 rounded-[var(--radius-lg)] p-7">
       <p className="label">Send an enquiry</p>
       <h2 className="editorial mt-4 text-[22px] text-[var(--env-text)]">
         Tell us what you want to learn.

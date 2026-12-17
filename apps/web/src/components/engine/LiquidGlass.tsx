@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { createLiquidGlass } from "@/lib/liquid-glass";
-import { detectQuality, supportsWebGL } from "@/lib/scene-store";
+import { detectQuality, qualityRank, supportsWebGL } from "@/lib/scene-store";
 
 /**
  * FIREBLAZE LIQUID GLASS — the optical cursor, mounted once for the whole site.
@@ -34,7 +34,9 @@ export default function LiquidGlass() {
     let observer: MutationObserver | null = null;
 
     const start = () => {
-      glass = createLiquidGlass(canvas, { lowPower: detectQuality() === "low" });
+      glass = createLiquidGlass(canvas, {
+        lowPower: qualityRank(detectQuality()) <= 1,
+      });
     };
 
     // The loading sequence owns the whole document (and its own GL context).

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { Quality } from "./scene-store";
+import { qualityRank, type Quality } from "./scene-store";
 
 /**
  * Shared texture cache for the Fireblaze Earth.
@@ -35,7 +35,7 @@ export type GlobeTextures = {
   normal: THREE.Texture;
 };
 
-const SOURCES: Record<Quality, Record<keyof GlobeTextures, string>> = {
+const SOURCES: Record<TextureTier, Record<keyof GlobeTextures, string>> = {
   high: {
     color: "/textures/earth_color_4k.webp",
     water: "/textures/earth_water_4k.webp",
@@ -52,11 +52,21 @@ const SOURCES: Record<Quality, Record<keyof GlobeTextures, string>> = {
   },
 };
 
+/**
+ * Two physical texture resolutions back the five graphics tiers: ultra/high
+ * share the 4K maps, everything below shares the 2K set. Mapping the tiers onto
+ * a resolution *here* — rather than giving each tier its own URL set — is what
+ * keeps the cache from ever holding the same image twice.
+ */
+type TextureTier = "high" | "low";
+
+const tierOf = (q: Quality): TextureTier => (qualityRank(q) >= 3 ? "high" : "low");
+
 /** Colour maps are authored in sRGB; the rest carry raw data. */
 const SRGB_KEYS: (keyof GlobeTextures)[] = ["color", "lights"];
 
-const cache = new Map<Quality, GlobeTextures>();
-const inflight = new Map<Quality, Promise<GlobeTextures>>();
+const cache = new Map<TextureTier, GlobeTextures>();
+const inflight = new Map<TextureTier, Promise<GlobeTextures>>();
 
 function configure(
   t: THREE.Texture,
@@ -84,21 +94,22 @@ export function loadGlobeTextures(
   quality: Quality = "high",
   onProgress?: (p: number) => void,
 ): Promise<GlobeTextures> {
-  const hit = cache.get(quality);
+  const tier = tierOf(quality);
+  const hit = cache.get(tier);
   if (hit) {
     onProgress?.(1);
     return Promise.resolve(hit);
   }
-  const pending = inflight.get(quality);
+  const pending = inflight.get(tier);
   if (pending) {
     if (onProgress) pending.then(() => onProgress(1));
     return pending;
   }
 
-  const sources = SOURCES[quality];
+  const sources = SOURCES[tier];
   const keys = Object.keys(sources) as (keyof GlobeTextures)[];
   const loader = new THREE.TextureLoader();
-  const anisotropy = quality === "high" ? 16 : 8;
+  const anisotropy = tier === "high" ? 16 : 8;
   let done = 0;
 
   const promise = Promise.all(
@@ -125,13 +136,13 @@ export function loadGlobeTextures(
     ),
   ).then((entries) => {
     const set = Object.fromEntries(entries) as GlobeTextures;
-    cache.set(quality, set);
+    cache.set(tier, set);
     return set;
   });
 
-  inflight.set(quality, promise);
+  inflight.set(tier, promise);
   return promise;
 }
 
 export const peekGlobeTextures = (quality: Quality = "high") =>
-  cache.get(quality);
+  cache.get(tierOf(quality));

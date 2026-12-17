@@ -11,7 +11,28 @@
  *    environment phase, device quality). Those are safe to subscribe to.
  */
 
-export type Quality = "high" | "low";
+/**
+ * The five adaptive graphics tiers.
+ *
+ * Chosen from measured device capability rather than screen width alone, so a
+ * small phone with a modern GPU is not punished and a large display on an
+ * integrated chip is not over-driven. `fallback` is not produced by
+ * `detectQuality` — it is the tier the site behaves as when WebGL is
+ * unavailable and the static planet is drawn instead.
+ */
+export type Quality = "ultra" | "high" | "balanced" | "lightweight" | "fallback";
+
+/** Capability ranking: 0 = weakest, 4 = high-end desktop GPU. */
+export const QUALITY_RANK: Record<Quality, number> = {
+  fallback: 0,
+  lightweight: 1,
+  balanced: 2,
+  high: 3,
+  ultra: 4,
+};
+
+/** Ask "at least this good?" instead of matching tier names everywhere. */
+export const qualityRank = (q: Quality) => QUALITY_RANK[q];
 
 /* ------------------------------------------------ mutable, per-frame values */
 export const scroll = {
@@ -134,12 +155,54 @@ export function supportsWebGL(): boolean {
   return webglSupport;
 }
 
+/**
+ * Pick a graphics tier from a capability score, not from screen size.
+ *
+ * Logical cores, reported device memory, pixel density and pointer type are
+ * summed into one score, so a phone with a strong GPU lands on `balanced`
+ * (a real tier, not a crippled one) while a large laptop with an integrated
+ * chip is not mistaken for a workstation.
+ */
 export function detectQuality(): Quality {
   if (typeof window === "undefined") return "high";
   const coarse = window.matchMedia("(pointer: coarse)").matches;
-  const small = window.innerWidth < 768;
-  const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
-  const cores = navigator.hardwareConcurrency ?? 8;
-  if (small || coarse || mem <= 2 || cores <= 4) return "low";
-  return "high";
+  const w = window.innerWidth;
+  const dpr = window.devicePixelRatio || 1;
+  const mem =
+    (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 4;
+  const cores = navigator.hardwareConcurrency ?? 4;
+
+  let score = 0;
+  if (cores >= 8) score += 2;
+  else if (cores >= 5) score += 1;
+  else if (cores <= 3) score -= 1;
+
+  if (mem >= 8) score += 2;
+  else if (mem >= 4) score += 1;
+  else if (mem <= 2) score -= 1;
+
+  if (!coarse && cores >= 10) score += 1;
+  if (dpr >= 2 && w >= 1280) score += 1;
+  if (w <= 860) score -= 1;
+  if (coarse) score -= 1;
+
+  if (score >= 5) return "ultra";
+  if (score >= 3) return "high";
+  if (score >= 1) return "balanced";
+  return "lightweight";
 }
+
+/**
+ * The runtime performance governor.
+ *
+ * A frame-rate monitor writes into this when sustained frame times slip, and
+ * the decorative layers read it to shed cost without unmounting anything or
+ * reloading a texture. It only ever degrades — never upgrades back — so the
+ * experience cannot oscillate between two levels.
+ */
+export const perf = {
+  /** Rolling average frame rate, in frames per second. */
+  fps: 60,
+  /** True once the monitor has decided the device is struggling. */
+  degraded: false,
+};

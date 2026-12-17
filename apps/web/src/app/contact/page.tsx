@@ -61,7 +61,7 @@ export default function ContactPage() {
         <div className="grid gap-12 lg:grid-cols-[1.3fr_1fr] lg:items-start">
           <EnquiryForm />
 
-          <div className="space-y-8">
+          <div className="min-w-0 space-y-8">
             <div className="rounded-[var(--radius-lg)] border border-[var(--env-line)] bg-[color-mix(in_oklab,var(--env-surface)_60%,transparent)] p-7 backdrop-blur-md">
               <p className="label">Email</p>
               <ul className="mt-5 divide-y divide-[var(--env-line)]">
@@ -72,7 +72,7 @@ export default function ContactPage() {
                     </span>
                     <a
                       href={c.href}
-                      className="text-[13px] text-[var(--env-text)] underline decoration-[var(--env-line)] underline-offset-4 transition-colors hover:decoration-molten"
+                      className="min-w-0 break-all text-right text-[13px] text-[var(--env-text)] underline decoration-[var(--env-line)] underline-offset-4 transition-colors hover:decoration-molten"
                     >
                       {c.v}
                     </a>

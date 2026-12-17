@@ -5,7 +5,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { loadGlobeTextures, type GlobeTextures } from "@/lib/globe-textures";
 import { sampleEarth } from "@/lib/environment";
-import { pointer, scroll, brand, type Quality } from "@/lib/scene-store";
+import { pointer, scroll, brand, perf, qualityRank, type Quality } from "@/lib/scene-store";
 import { GLOBE_RADIUS } from "./geo";
 import { SCENES, brandTransition, frameStation, sceneFraction } from "./camera-path";
 import ConnectionNetwork from "./ConnectionNetwork";
@@ -80,7 +80,13 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
     };
   }, [quality]);
 
-  const seg = quality === "low" ? 64 : 144;
+  // Mesh density and shading cost follow the capability tier rather than a
+  // single "low" switch, so a tablet gets a genuinely good planet instead of a
+  // collapsed one.
+  const rank = qualityRank(quality);
+  const seg = rank >= 3 ? 144 : rank === 2 ? 96 : 64;
+  const fullSurface = rank >= 3;
+  const withClouds = rank >= 2;
 
   const earthMat = useMemo(
     () =>
@@ -94,8 +100,8 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
           uLights: { value: null },
           uNormal: { value: null },
           uCloudRot: { value: 0 },
-          uShadow: { value: quality === "high" ? 1 : 0 },
-          uRelief: { value: quality === "high" ? 1 : 0 },
+          uShadow: { value: fullSurface ? 1 : 0 },
+          uRelief: { value: fullSurface ? 1 : 0 },
           uSun: { value: sunRef.current.clone() },
           uNightMix: { value: 0 },
           uSunWarm: { value: 0.18 },
@@ -123,12 +129,12 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
           uMap: { value: null },
           uSun: { value: sunRef.current.clone() },
           uSunWarm: { value: 0.18 },
-          uOpacity: { value: quality === "low" ? 0.0 : 0.46 },
+          uOpacity: { value: withClouds ? 0.46 : 0.0 },
         },
         transparent: true,
         depthWrite: false,
       }),
-    [quality],
+    [quality, fullSurface, withClouds],
   );
 
   const atmoMat = useMemo(
@@ -260,6 +266,8 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
     <>
       <StarField quality={quality} />
 
+      <PerfGovernor />
+
       <Rig group={globe} />
 
       <LensFlare sunRef={sunRef} flareRef={flareRef} />
@@ -269,7 +277,7 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
           <sphereGeometry args={[GLOBE_RADIUS, seg, seg]} />
         </mesh>
 
-        {quality === "high" && (
+        {withClouds && (
           <CloudShell ref={cloudRef} material={cloudMat} seg={seg} />
         )}
 
@@ -287,6 +295,44 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
       </mesh>
     </>
   );
+}
+
+/* -------------------------------------------------------- perf governor */
+
+/**
+ * The runtime frame-rate governor.
+ *
+ * Measures the genuine average frame rate and, if it settles below a
+ * comfortable threshold, sheds the single most expensive thing it can without
+ * altering the composition: the device pixel ratio. It also raises the shared
+ * `perf` flag, which the decorative layers read to drop their optional extras.
+ *
+ * It only ever degrades — a device that has struggled is never asked to climb
+ * back up — so the experience cannot oscillate between two levels.
+ */
+function PerfGovernor() {
+  const { setDpr, viewport } = useThree();
+  const win = useRef({ frames: 0, elapsed: 0 });
+
+  useFrame((_, delta) => {
+    const w = win.current;
+    w.frames += 1;
+    w.elapsed += delta;
+    // Ignore the opening seconds: texture upload and shader compilation make
+    // the first frames unrepresentative of the steady state.
+    if (w.elapsed < 2.5) return;
+
+    perf.fps = w.frames / w.elapsed;
+    w.frames = 0;
+    w.elapsed = 0;
+
+    if (!perf.degraded && perf.fps < 46) {
+      perf.degraded = true;
+      setDpr(Math.max(1, Math.min(1.25, viewport.dpr * 0.75)));
+    }
+  });
+
+  return null;
 }
 
 /* ------------------------------------------------------------------ clouds */
@@ -316,6 +362,7 @@ const CloudShell = ({
  */
 function StarField({ quality }: { quality: Quality }) {
   const { gl, size } = useThree();
+  const rank = qualityRank(quality);
   const mat = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -323,18 +370,18 @@ function StarField({ quality }: { quality: Quality }) {
         fragmentShader: starFragment,
         uniforms: {
           uPixelRatio: { value: 1 },
-          uSize: { value: quality === "low" ? 2.4 : 3.0 },
+          uSize: { value: rank >= 3 ? 3.0 : rank === 2 ? 2.7 : 2.4 },
           uOpacity: { value: 0 },
         },
         transparent: true,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
       }),
-    [quality],
+    [rank],
   );
 
   const geo = useMemo(() => {
-    const count = quality === "low" ? 900 : 2200;
+    const count = rank >= 4 ? 2600 : rank === 3 ? 2200 : rank === 2 ? 1500 : 900;
     const R = 40;
     const pos = new Float32Array(count * 3);
     const mag = new Float32Array(count);
@@ -353,7 +400,7 @@ function StarField({ quality }: { quality: Quality }) {
     g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     g.setAttribute("aMag", new THREE.BufferAttribute(mag, 1));
     return g;
-  }, [quality]);
+  }, [rank]);
 
   useEffect(() => () => geo.dispose(), [geo]);
 

@@ -427,26 +427,31 @@ export const flareFragment = /* glsl */ `
 /* ------------------------------------------------- connection network */
 
 /**
- * The geographical connection network drawn over the branded planet.
+ * The global intelligence network drawn over the branded planet.
  *
- * Thin ivory great-circle arcs carry a travelling warm pulse, with a subset of
- * the paths drawn as a dotted "orbital" trail for a second rhythm, and small
- * luminous nodes marking the cities. Everything is depth-tested against the
- * surface, so an arc crossing the far side of the globe is occluded rather than
- * drawn over the disc.
+ * Named-city great-circle routes in four styles — a thin luminous white line, a
+ * dotted orange flight path, a golden connection arc and a slowly animated
+ * dash — each carrying a travelling warm pulse, over instanced city nodes with
+ * a signature hub at Nagpur. Everything is depth-tested against the surface, so
+ * a route crossing the far side of the globe is occluded rather than drawn over
+ * the disc, and because the whole group shares the planet's transform the
+ * network turns with the Earth.
  */
 export const arcVertex = /* glsl */ `
   attribute float aProg;
   attribute float aSeed;
+  attribute float aStyle;
   attribute float aDash;
 
   varying float vProg;
   varying float vSeed;
+  varying float vStyle;
   varying float vDash;
 
   void main() {
     vProg = aProg;
     vSeed = aSeed;
+    vStyle = aStyle;
     vDash = aDash;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
@@ -455,57 +460,81 @@ export const arcVertex = /* glsl */ `
 export const arcFragment = /* glsl */ `
   uniform float uTime;
   uniform float uOpacity;
-  uniform vec3 uColor;
-  uniform vec3 uPulse;
-  uniform float uDashFreq;
+  uniform vec3 uWhite;
+  uniform vec3 uOrange;
+  uniform vec3 uGold;
 
   varying float vProg;
   varying float vSeed;
+  varying float vStyle;
   varying float vDash;
 
   void main() {
     if (uOpacity < 0.002) discard;
 
-    // A barely-there hairline so the network reads as an engraved grid.
-    float base = 0.22;
+    // Route style: 0 luminous white, 1 orange dotted flight path,
+    // 2 golden connection arc, 3 slowly animated dash.
+    float style = vStyle;
 
-    // A single pulse per arc, travelling its length on a staggered loop.
-    float head = fract(uTime * 0.14 + vSeed);
+    // Each style has its own hairline weight so the network has hierarchy.
+    // Additive blending over a bright ivory planet eats a faint line, so these
+    // sit well above the "just visible" threshold the surface would otherwise
+    // dictate.
+    float base = style < 0.5 ? 0.34 : style < 1.5 ? 0.46 : style < 2.5 ? 0.52 : 0.40;
+
+    // One pulse per route, travelling its length on a staggered loop. The
+    // period is shared with the node activation flash, so a city lights up as a
+    // signal completes its run along a route that ends there.
+    float head = fract(uTime * 0.085 + vSeed);
     float d = vProg - head;
     d = d - floor(d + 0.5);
-    float pulse = exp(-pow(d / 0.045, 2.0));
+    float pulse = exp(-pow(d / 0.040, 2.0));
 
-    // A soft comet tail trailing behind the pulse.
-    float t = vProg - head + 0.18;
+    float t = vProg - head + 0.16;
     t = t - floor(t + 0.5);
-    float tail = exp(-pow(t / 0.13, 2.0)) * 0.35;
+    float tail = exp(-pow(t / 0.12, 2.0)) * 0.34;
 
-    float c = base + pulse * 0.9 + tail;
+    float wave = base + pulse * 0.95 + tail;
 
-    // A subset of the paths is drawn as a dotted orbital trail rather than a
-    // solid hairline, which is what gives the network its second rhythm.
-    float dash = mix(1.0, step(0.42, fract(vProg * uDashFreq)), vDash);
-    c *= dash;
+    // The dash count arrives per-route from the geometry, already matched to
+    // the polyline's resolution, so the dotted and drifting styles resolve
+    // cleanly instead of aliasing into noise.
+    float dash = 1.0;
+    if (style > 0.5 && style < 1.5) {
+      dash = step(0.45, fract(vProg * vDash));
+    } else if (style > 2.5) {
+      dash = step(0.34, fract(vProg * vDash - uTime * 0.26));
+    }
+
+    float c = wave * dash;
     if (c < 0.002) discard;
 
-    vec3 col = uColor * base * dash + uPulse * (pulse * 0.95 + tail) * dash;
-    gl_FragColor = vec4(col, c * uOpacity);
+    vec3 tint = style < 0.5 ? uWhite : style < 1.5 ? uOrange : style < 2.5 ? uGold : uWhite;
+    // The golden arcs read a touch stronger, the dotted paths a touch finer.
+    float gain = style < 1.5 ? 0.92 : 1.0;
+
+    vec3 col = tint * base * dash + uOrange * (pulse * 0.9 + tail) * dash * gain;
+    gl_FragColor = vec4(col * gain, c * uOpacity);
   }
 `;
 
 export const nodeVertex = /* glsl */ `
   attribute float aSeed;
+  attribute float aHub;
   uniform float uPixelRatio;
   uniform float uSize;
 
   varying float vSeed;
+  varying float vHub;
 
   void main() {
     vSeed = aSeed;
+    vHub = aHub;
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
     gl_Position = projectionMatrix * mv;
-    // Mild distance attenuation so nodes stay small but legible.
-    gl_PointSize = uSize * uPixelRatio * (2.6 / max(0.6, -mv.z));
+    // Mild distance attenuation so nodes stay small but legible, and the hub
+    // sits a little larger than the cities it connects.
+    gl_PointSize = uSize * (1.0 + vHub * 0.85) * uPixelRatio * (2.6 / max(0.6, -mv.z));
   }
 `;
 
@@ -516,6 +545,7 @@ export const nodeFragment = /* glsl */ `
   uniform vec3 uCore;
 
   varying float vSeed;
+  varying float vHub;
 
   void main() {
     vec2 p = gl_PointCoord - vec2(0.5);
@@ -523,12 +553,23 @@ export const nodeFragment = /* glsl */ `
     if (r > 1.0) discard;
 
     float core = smoothstep(1.0, 0.0, r);
-    // An expanding ring per node, staggered by its seed.
-    float t = fract(uTime * 0.42 + vSeed);
-    float ring = exp(-pow((r - t) / 0.09, 2.0)) * (1.0 - t);
 
-    vec3 c = uCore * pow(core, 2.4) + uNode * ring * 0.9;
-    float a = (core * 0.95 + ring * 0.85) * uOpacity;
+    // A slow ambient ring, staggered per node so the field never blinks in
+    // unison — the signature of a network that is thinking rather than blinking.
+    float t = fract(uTime * 0.16 + vSeed);
+    float ring = exp(-pow((r - t) / 0.10, 2.0)) * (1.0 - t);
+
+    // The activation flash: a brief burst on the route pulse period, so it
+    // reads as a signal that has just arrived at this city.
+    float at = fract(uTime * 0.085 + vSeed);
+    float act = exp(-pow((at - 0.02) / 0.05, 2.0));
+
+    float hub = 1.0 + vHub * 0.9;
+
+    vec3 c = uCore * pow(core, 2.4) * hub
+           + uNode * ring * 0.9
+           + mix(uCore, uNode, 0.4) * act * 0.9;
+    float a = (core * 0.95 + ring * 0.80 + act * 0.55) * uOpacity;
     if (a < 0.004) discard;
 
     gl_FragColor = vec4(c, a);

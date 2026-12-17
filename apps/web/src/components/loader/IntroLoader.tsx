@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
-import { detectQuality, sceneStore, supportsWebGL } from "@/lib/scene-store";
+import { detectQuality, qualityRank, sceneStore, supportsWebGL } from "@/lib/scene-store";
 import { loadGlobeTextures } from "@/lib/globe-textures";
 import WebGLBoundary from "@/components/globe/WebGLBoundary";
 import type { LoaderAnim } from "./FragmentLogo";
@@ -122,7 +122,7 @@ export default function IntroLoader() {
     }
 
     const quality = detectQuality();
-    setLowPower(quality === "low" || !supportsWebGL());
+    setLowPower(qualityRank(quality) <= 1 || !supportsWebGL());
     setStatus("playing");
     window.scrollTo(0, 0);
 
