@@ -45,7 +45,11 @@ export function SectionLabel({
   );
 }
 
-/** Monospaced section index marker, e.g. "01 / 14". */
+/** Monospaced section index marker, e.g. "01 / 14".
+ *
+ * The small orange bar beside it is drawn from the logo's own block geometry:
+ * it grows vertically as the section reveals, so every section announces itself
+ * with the same brand mark rather than with an unrelated ornament. */
 export function SectionIndex({
   index,
   total = 14,
@@ -57,10 +61,16 @@ export function SectionIndex({
 }) {
   const pad = (n: number) => String(n).padStart(2, "0");
   return (
-    <span className={cn("label tnum", className)}>
-      {typeof index === "number" ? pad(index) : index}
-      <span className="mx-1 opacity-40">/</span>
-      {pad(total)}
+    <span className={cn("label tnum inline-flex items-center gap-2", className)}>
+      <span
+        aria-hidden
+        className="idx-block block h-3.5 w-[3px] shrink-0 rounded-[1px] bg-[var(--env-accent)]"
+      />
+      <span>
+        {typeof index === "number" ? pad(index) : index}
+        <span className="mx-1 opacity-40">/</span>
+        {pad(total)}
+      </span>
     </span>
   );
 }

@@ -114,22 +114,33 @@ export function MagneticButton({
     if (el) el.style.transform = "translate3d(0,0,0)";
   };
 
-  // Signature ignition layer — the thin orange light that travels the perimeter
-  // on hover. The orange CTA is the one surface warm enough to carry it; every
-  // other variant keeps its own restraint.
-  const inner = (
-    <>
-      {variant === "fire" && <span aria-hidden className="btn-ignite" />}
-      {children}
-    </>
-  );
-
   // Orbital and Editorial carry their own bespoke trailing-icon motion, so the
   // shared "step forward on hover" arrow rule is skipped for them.
   const withArrowStep = variant !== "orbital" && variant !== "editorial";
 
+  // Variants that carry the travelling Directional Ignition block. Quiet text
+  // actions stay unlit so the effect is reserved for real surfaces.
+  const hasIgnition = variant !== "editorial" && variant !== "ghost";
+
+  // Signature ignition layer — the thin orange light that travels the perimeter
+  // on hover. The orange CTA is the one surface warm enough to carry it; every
+  // other variant keeps its own restraint.
+  //
+  // Directional Ignition — the compact rectangular block of brand light that
+  // crosses the surface once per hover, and the short internal pulse that
+  // answers a press. Drawn from the logo's own block geometry, so the button's
+  // motion belongs to Fireblaze rather than to a generic gradient sweep.
+  const inner = (
+    <>
+      {variant === "fire" && <span aria-hidden className="btn-ignite" />}
+      {hasIgnition && <span aria-hidden className="btn-block" />}
+      {children}
+    </>
+  );
+
   const classes = cn(
     "group relative inline-flex select-none items-center justify-center whitespace-nowrap rounded-full font-medium tracking-[-0.01em]",
+    hasIgnition && "btn-dir",
     // Transform, shadow and the magnetic offset ride a spring so a hover and a
     // press both land with a little physical life; colour and border stay on
     // the calmer cinematic curve so the surface never flickers.

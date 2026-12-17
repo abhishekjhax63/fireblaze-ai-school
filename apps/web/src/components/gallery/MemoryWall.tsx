@@ -3,7 +3,6 @@
 import {
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -14,227 +13,168 @@ import { asset, type AssetKey } from "@/lib/assets";
 import { INDUSTRY_TALKS_COUNT } from "@/lib/content";
 import { cn } from "@/lib/utils";
 
-/* -------------------------------------------------------------------------- */
-/*  Data — every frame below maps to a real, supplied Fireblaze file.          */
-/* -------------------------------------------------------------------------- */
+/* --------------------------------------------------------------------------
+   Two genuine Fireblaze photographs, composed editorially rather than as a
+   bento: a primary frame at roughly 58% of the image area and a secondary at
+   roughly 42%, each with a compact caption and a slim strip of verified facts.
+   Only frames with a real supplied file are rendered — nothing is invented.
+   The two event posters this section used to carry now live only in the events
+   poster gallery; their assets and records are untouched.
+   -------------------------------------------------------------------------- */
 
-const CATEGORIES = [
-  "All Experiences",
-  "Classroom Moments",
-  "Expert Sessions",
-  "Workshops",
-  "Community",
-] as const;
-
-type Category = (typeof CATEGORIES)[number];
-type ItemCategory = Exclude<Category, "All Experiences">;
-
-type Item = {
+type Frame = {
   key: AssetKey;
-  /** Photographs are cropped to fill; posters keep their own proportions. */
-  kind: "photo" | "poster";
-  category: ItemCategory;
   /** Compact category label shown above the title. */
   label: string;
   title: string;
   meta: string;
-  /** Grid footprint (tablet / desktop). */
+  /** 12-column footprint on desktop (7 + 5 ≈ 58% / 42%). */
   span: string;
-  /** Media height at each breakpoint. */
+  /** Media height at each breakpoint (~280–340px on desktop). */
   media: string;
   sizes: string;
-  /** object-position for cover photographs — keeps faces in frame. */
-  pos?: string;
+  /** object-position — keeps faces and ceremony detail in frame. */
+  pos: string;
+  /** Entrance stagger for the Precision Aperture reveal. */
+  delay: number;
+  /** A deliberate vertical offset that gives the composition its rhythm. */
+  offset?: string;
 };
 
-const RAW_ITEMS: Item[] = [
+const RAW_FRAMES: Frame[] = [
   {
     key: "mouSigning",
-    kind: "photo",
-    category: "Community",
     label: "Community",
     title: "Partnership signing ceremony",
     meta: "Vidarbha Global Foundation · Nagpur",
-    span: "sm:col-span-2 lg:col-span-8",
-    media: "h-[190px] sm:h-[280px] lg:h-[300px]",
-    sizes: "(min-width: 1024px) 66vw, (min-width: 640px) 94vw, 94vw",
+    span: "lg:col-span-7",
+    media: "h-[210px] sm:h-[300px] lg:h-[324px]",
+    sizes: "(min-width: 1024px) 54vw, 92vw",
     pos: "center",
+    delay: 0,
   },
   {
     key: "classroomA",
-    kind: "photo",
-    category: "Classroom Moments",
     label: "Classroom Moment",
     title: "Batch certificate presentation",
     meta: "Nagpur classroom",
-    span: "sm:col-span-1 lg:col-span-4",
-    media: "h-[240px] sm:h-[280px] lg:h-[300px]",
-    sizes: "(min-width: 1024px) 33vw, (min-width: 640px) 46vw, 94vw",
+    span: "lg:col-span-5",
+    media: "h-[240px] sm:h-[300px] lg:h-[324px]",
+    sizes: "(min-width: 1024px) 38vw, 92vw",
     pos: "center 42%",
-  },
-  {
-    key: "guestLecture",
-    kind: "poster",
-    category: "Expert Sessions",
-    label: "Expert Session",
-    title: "Think Global, Start in Nagpur",
-    meta: "Ashish Bhambhani · Google, Zurich",
-    span: "sm:col-span-1 lg:col-span-4",
-    media: "h-[300px] sm:h-[280px] lg:h-[300px]",
-    sizes: "(min-width: 1024px) 33vw, (min-width: 640px) 46vw, 94vw",
-  },
-  {
-    key: "workshop",
-    kind: "poster",
-    category: "Workshops",
-    label: "Workshop",
-    title: "AI Systems to Run and Scale a Business",
-    meta: "Shivam Khandelwal · Powered by TiE Nagpur",
-    span: "sm:col-span-1 lg:col-span-4",
-    media: "h-[300px] sm:h-[280px] lg:h-[300px]",
-    sizes: "(min-width: 1024px) 33vw, (min-width: 640px) 46vw, 94vw",
+    delay: 170,
+    offset: "lg:mt-14",
   },
 ];
 
 /** Any slot without a supplied file is simply not rendered. */
-const ITEMS: Item[] = RAW_ITEMS.filter((i) => Boolean(asset(i.key).src));
+const FRAMES: Frame[] = RAW_FRAMES.filter((f) => Boolean(asset(f.key).src));
+
+/**
+ * The slim statistics strip. Every value is drawn from the existing verified
+ * content module — no new figures are introduced.
+ */
+const STRIP: { k: string; v: string }[] = [
+  { k: "Since", v: "2017" },
+  { k: "Nagpur centres", v: "03" },
+  { k: "Industry talks", v: `${INDUSTRY_TALKS_COUNT}+` },
+  { k: "Learners trained", v: "20,000+" },
+];
 
 /* -------------------------------------------------------------------------- */
 /*  Caption — compact label + clear title + verified supporting line.          */
 /* -------------------------------------------------------------------------- */
 
-function Caption({ item, delay }: { item: Item; delay: number }) {
+function Caption({ frame }: { frame: Frame }) {
   return (
-    <span
-      className="flex flex-1 items-start justify-between gap-3 px-2.5 pb-2 pt-3.5"
-      data-reveal
-      style={{ "--reveal-delay": `${delay}ms` } as CSSProperties}
-    >
-      <span className="min-w-0">
-        <span className="label block !text-[9.5px] !tracking-[0.2em]">
-          {item.label}
+    <span className="aperture-caption block px-1 pb-0.5 pt-3.5">
+      <span className="flex items-start justify-between gap-3">
+        <span className="min-w-0">
+          <span className="label block !text-[9.5px] !tracking-[0.2em]">
+            {frame.label}
+          </span>
+          <span className="editorial mt-2 block text-[15px] leading-snug text-[var(--env-text)]">
+            {frame.title}
+          </span>
+          <span className="mt-1.5 block text-[12px] leading-snug text-[var(--env-text-soft)]">
+            {frame.meta}
+          </span>
         </span>
-        <span className="editorial mt-2 block text-[15px] leading-snug text-[var(--env-text)]">
-          {item.title}
-        </span>
-        <span className="mt-1.5 block text-[12px] leading-snug text-[var(--env-text-soft)]">
-          {item.meta}
+        <span
+          aria-hidden
+          className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full border border-[var(--env-line)] text-[var(--env-text-soft)] transition-[transform,color,border-color] duration-500 [transition-timing-function:var(--ease-spring)] group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:border-[var(--env-accent)] group-hover:text-[var(--env-accent)]"
+        >
+          <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
         </span>
       </span>
+      {/* A fine orange line travels out beneath the caption on hover (§05). */}
       <span
         aria-hidden
-        className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full border border-[var(--env-line)] text-[var(--env-text-soft)] transition-[transform,color,border-color] duration-500 [transition-timing-function:var(--ease-spring)] group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:border-[var(--env-accent)] group-hover:text-[var(--env-accent)]"
-      >
-        <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-      </span>
+        className="mt-3 block h-px w-full origin-left scale-x-0 bg-[var(--env-accent)] transition-transform duration-500 [transition-timing-function:var(--ease-cine)] group-hover:scale-x-100"
+      />
     </span>
   );
 }
 
 /* -------------------------------------------------------------------------- */
 
-function Tile({
-  item,
-  index,
-  featured,
-  onOpen,
-}: {
-  item: Item;
-  index: number;
-  featured: boolean;
-  onOpen: () => void;
-}) {
-  const src = asset(item.key).src;
+function FrameTile({ frame, onOpen }: { frame: Frame; onOpen: () => void }) {
+  const src = asset(frame.key).src;
   if (!src) return null;
 
-  // Poster previews sit in a portrait-friendly frame on a phone so the artwork
-  // is not stretched across a full-width letterbox.
-  const posterFit = item.kind === "poster";
-
   return (
     <div
-      className={cn(item.span, "min-w-0")}
-      data-reveal={featured ? "mask" : true}
-      style={{ "--reveal-delay": `${index * 90}ms` } as CSSProperties}
+      className={cn(frame.span, "min-w-0", frame.offset)}
+      data-reveal="aperture"
+      style={{ "--aperture-delay": `${frame.delay}ms` } as CSSProperties}
     >
-      <div className={featured ? "mask-inner h-full" : "h-full"}>
-        <button
-          type="button"
-          onClick={onOpen}
-          data-field-quiet
-          aria-label={`Open ${item.title}`}
-          className={cn(
-            "photo-frame group flex h-full w-full cursor-zoom-in flex-col text-left",
-            "transition-transform duration-500 [transition-timing-function:var(--ease-spring)] motion-safe:hover:-translate-y-1.5",
-            posterFit && "mx-auto max-w-[340px] sm:max-w-none",
-          )}
-        >
-          <span className="relative block w-full shrink-0 overflow-hidden rounded-[16px]">
-            <span className={cn("relative block w-full overflow-hidden", item.media)}>
-              <Image
-                src={src}
-                alt={item.title}
-                fill
-                sizes={item.sizes}
-                className={cn(
-                  "transition-transform duration-[900ms] [transition-timing-function:var(--ease-cine)] motion-safe:group-hover:scale-[1.045]",
-                  posterFit ? "object-contain p-3" : "object-cover",
-                )}
-                style={{ objectPosition: item.pos ?? "center" }}
-              />
-            </span>
-
-            <span
-              aria-hidden
-              className="pointer-events-none absolute right-3 top-3 grid h-8 w-8 scale-90 place-items-center rounded-full border border-[var(--env-glass-border)] bg-[color-mix(in_oklab,var(--env-glass-hi)_58%,transparent)] text-[var(--env-text)] opacity-0 backdrop-blur-md transition-[opacity,transform] duration-500 [transition-timing-function:var(--ease-spring)] group-hover:scale-100 group-hover:opacity-100"
-            >
-              <Expand className="h-3.5 w-3.5" strokeWidth={1.75} />
-            </span>
+      <button
+        type="button"
+        onClick={onOpen}
+        data-field-quiet
+        aria-label={`Open ${frame.title} in full screen`}
+        className={cn(
+          "photo-frame group flex w-full cursor-zoom-in flex-col p-2 text-left sm:p-2.5",
+          "transition-transform duration-500 [transition-timing-function:var(--ease-spring)] motion-safe:hover:-translate-y-1.5",
+        )}
+      >
+        <span className="relative block w-full shrink-0">
+          <span
+            className={cn(
+              "aperture-media relative block w-full overflow-hidden rounded-[14px]",
+              frame.media,
+            )}
+          >
+            <Image
+              src={src}
+              alt={frame.title}
+              fill
+              sizes={frame.sizes}
+              className="object-cover transition-transform duration-[900ms] [transition-timing-function:var(--ease-cine)] motion-safe:group-hover:scale-[1.03]"
+              style={{ objectPosition: frame.pos }}
+            />
           </span>
 
-          <Caption item={item} delay={index * 90 + 140} />
-        </button>
-      </div>
-    </div>
-  );
-}
+          {/* Precision Aperture trace — a thin orange line draws the frame edge. */}
+          <svg
+            className="aperture-trace"
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <rect x="0.6" y="0.6" width="98.8" height="98.8" pathLength={1} />
+          </svg>
 
-/* -------------------------------------------------------------------------- */
-/*  Editorial tile — fills the bento's third column with verified facts.       */
-/* -------------------------------------------------------------------------- */
-
-const FACTS: [string, string][] = [
-  ["Since", "2017"],
-  ["Centres", "03"],
-  ["Talks", `${INDUSTRY_TALKS_COUNT}+`],
-];
-
-function EditorialTile({ delay }: { delay: number }) {
-  return (
-    <div
-      data-reveal
-      style={{ "--reveal-delay": `${delay}ms` } as CSSProperties}
-      className="photo-frame sm:col-span-1 lg:col-span-4"
-    >
-      <div className="flex h-full flex-col justify-between p-5 sm:p-6">
-        <span className="label !text-[9.5px] !tracking-[0.2em]">
-          The Fireblaze Experience
+          <span
+            aria-hidden
+            className="pointer-events-none absolute right-3 top-3 z-[3] grid h-8 w-8 scale-90 place-items-center rounded-full border border-[var(--env-glass-border)] bg-[color-mix(in_oklab,var(--env-glass-hi)_58%,transparent)] text-[var(--env-text)] opacity-0 backdrop-blur-md transition-[opacity,transform] duration-500 [transition-timing-function:var(--ease-spring)] group-hover:scale-100 group-hover:opacity-100"
+          >
+            <Expand className="h-3.5 w-3.5" strokeWidth={1.75} />
+          </span>
         </span>
-        <p className="display mt-5 text-[clamp(1.3rem,2.4vw,1.7rem)] text-[var(--env-text)]">
-          Real rooms. Real sessions.{" "}
-          <span className="fire-text">Real people.</span>
-        </p>
-        <dl className="mt-6 grid grid-cols-3 gap-4 border-t border-[var(--env-line)] pt-5">
-          {FACTS.map(([k, v]) => (
-            <div key={k}>
-              <dt className="label !text-[9px]">{k}</dt>
-              <dd className="editorial tnum mt-2 text-[20px] text-[var(--env-text)]">
-                {v}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </div>
+
+        <Caption frame={frame} />
+      </button>
     </div>
   );
 }
@@ -242,40 +182,20 @@ function EditorialTile({ delay }: { delay: number }) {
 /* -------------------------------------------------------------------------- */
 
 export function MemoryWall() {
-  const [active, setActive] = useState<Category>("All Experiences");
   const [open, setOpen] = useState<number | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const restore = useRef<HTMLElement | null>(null);
   const touchX = useRef<number | null>(null);
 
-  const visible = useMemo(
-    () =>
-      active === "All Experiences"
-        ? ITEMS
-        : ITEMS.filter((i) => i.category === active),
-    [active],
-  );
-
-  const counts = useMemo(() => {
-    const m = new Map<Category, number>();
-    m.set("All Experiences", ITEMS.length);
-    for (const i of ITEMS) m.set(i.category, (m.get(i.category) ?? 0) + 1);
-    return m;
-  }, []);
-
   const step = useCallback(
     (d: number) =>
       setOpen((v) =>
-        v === null ? v : (v + d + visible.length) % visible.length,
+        v === null ? v : (v + d + FRAMES.length) % FRAMES.length,
       ),
-    [visible.length],
+    [],
   );
 
   const close = useCallback(() => setOpen(null), []);
-
-  // A filter change can leave the viewer pointing at a card that no longer
-  // exists, so it is always dismissed first.
-  useEffect(() => setOpen(null), [active]);
 
   const isOpen = open !== null;
 
@@ -304,62 +224,33 @@ export function MemoryWall() {
     };
   }, [isOpen, step, close]);
 
-  const current = open !== null ? visible[open] : undefined;
+  const current = open !== null ? FRAMES[open] : undefined;
   const currentSrc = current ? asset(current.key).src : null;
 
   return (
     <>
-      <div className="mx-auto mt-10 w-full max-w-[1260px] sm:mt-12">
-        {/* ------------------------------------------- glass category controls */}
-        <div
-          role="group"
-          aria-label="Filter experiences"
-          className="flex flex-wrap gap-2"
-        >
-          {CATEGORIES.map((c) => {
-            const n = counts.get(c) ?? 0;
-            if (n === 0) return null;
-            const on = c === active;
-            return (
-              <button
-                key={c}
-                type="button"
-                aria-pressed={on}
-                onClick={() => setActive(c)}
-                className={cn(
-                  "inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-[12px] font-medium tracking-[-0.01em] transition-[color,border-color,background-color,transform] duration-500 [transition-timing-function:var(--ease-cine)]",
-                  on
-                    ? "border border-[color-mix(in_oklab,var(--env-accent)_58%,transparent)] bg-[color-mix(in_oklab,var(--env-accent)_16%,transparent)] text-[var(--env-text)]"
-                    : "glass-soft text-[var(--env-text-soft)] hover:-translate-y-0.5 hover:text-[var(--env-text)]",
-                )}
-              >
-                {c}
-                <span
-                  className={cn(
-                    "tnum font-mono text-[10px]",
-                    on ? "text-[var(--env-accent)]" : "opacity-50",
-                  )}
-                >
-                  {String(n).padStart(2, "0")}
-                </span>
-              </button>
-            );
-          })}
+      <div className="mx-auto mt-12 w-full max-w-[1280px] sm:mt-14">
+        {/* ------------------------------------ editorial photograph pair */}
+        <div className="grid grid-cols-1 gap-7 sm:gap-9 lg:grid-cols-12 lg:gap-8">
+          {FRAMES.map((f, i) => (
+            <FrameTile key={f.key} frame={f} onOpen={() => setOpen(i)} />
+          ))}
         </div>
 
-        {/* -------------------------------------------------- editorial bento */}
-        <div className="mt-7 grid grid-cols-1 gap-5 sm:mt-8 sm:grid-cols-2 sm:gap-6 lg:grid-cols-12">
-          {visible.map((item, i) => (
-            <Tile
-              key={item.key}
-              item={item}
-              index={i}
-              featured={i === 0}
-              onOpen={() => setOpen(i)}
-            />
+        {/* ------------------------------------------- slim verified strip */}
+        <dl
+          className="mt-12 grid grid-cols-2 gap-x-6 gap-y-7 border-t border-[var(--env-line)] pt-7 sm:mt-14 sm:grid-cols-4"
+          data-reveal
+        >
+          {STRIP.map((s) => (
+            <div key={s.k}>
+              <dt className="label !text-[9px]">{s.k}</dt>
+              <dd className="editorial tnum mt-2 text-[22px] text-[var(--env-text)]">
+                {s.v}
+              </dd>
+            </div>
           ))}
-          {active === "All Experiences" && <EditorialTile delay={visible.length * 90} />}
-        </div>
+        </dl>
       </div>
 
       {/* ------------------------------------------------ premium image viewer */}
@@ -382,7 +273,7 @@ export function MemoryWall() {
           <div className="flex items-center justify-between gap-4 p-4 sm:p-6">
             <span className="tnum font-mono text-[11px] uppercase tracking-[0.24em] text-white/70">
               {String(open! + 1).padStart(2, "0")} /{" "}
-              {String(visible.length).padStart(2, "0")}
+              {String(FRAMES.length).padStart(2, "0")}
             </span>
             <button
               ref={closeRef}

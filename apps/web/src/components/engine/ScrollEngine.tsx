@@ -61,6 +61,15 @@ export default function ScrollEngine() {
     let raf = 0;
     let prev = performance.now();
     let frames = 0;
+    // The floating corner controls yield while the reader is moving: the flag
+    // is written once per state change (never per frame), and the CSS fades the
+    // docks out so they can never sit on top of a photograph mid-scroll.
+    let moving = false;
+    const setMoving = (next: boolean) => {
+      if (next === moving) return;
+      moving = next;
+      document.documentElement.setAttribute("data-scrolling", next ? "true" : "false");
+    };
     const decay = (now: number) => {
       const dt = Math.min(64, now - prev);
       prev = now;
@@ -68,6 +77,7 @@ export default function ScrollEngine() {
       const k = Math.pow(0.0025, dt / 1000);
       smooth *= k;
       scroll.velocity = Math.max(-1, Math.min(1, smooth * 0.6));
+      setMoving(Math.abs(scroll.velocity) > 0.02);
       // Pointer energy settles a little faster than the scroll, so the limb
       // reflection reads as an immediate response rather than a lingering glow.
       pointer.speed *= Math.pow(0.0004, dt / 1000);

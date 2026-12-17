@@ -251,7 +251,9 @@ html.lenis body {
 .glass-deep,
 .glass,
 .glass-soft {
-  border: 1.5px solid var(--env-glass-border);
+  /* A thin optical edge, not a grey border — the depth is carried by the bevel
+     highlight and the layered shadow, so the outline itself stays hairline. */
+  border: 1px solid var(--env-glass-border);
 }
 
 /* Pointer-reactive surface lighting — --mx/--my are written by Environment. */
@@ -337,8 +339,8 @@ html.lenis body {
     transparent 44%,
     color-mix(in oklab, var(--env-glass-hi) 22%, transparent) 100%
   );
-  backdrop-filter: blur(36px) saturate(128%);
-  -webkit-backdrop-filter: blur(36px) saturate(128%);
+  backdrop-filter: blur(28px) saturate(132%);
+  -webkit-backdrop-filter: blur(28px) saturate(132%);
   box-shadow:
     inset 0 1px 0 0 var(--env-glass-hi),
     inset 0 -1px 0 0 rgba(var(--env-shadow-rgb), 0.08),
@@ -347,7 +349,9 @@ html.lenis body {
       rgba(var(--env-shadow-rgb), calc(0.52 - var(--env-darkness) * 0.16));
 }
 
-/* Standard content surface. */
+/* Standard content surface. The blur is deliberately lighter than the hero
+   plate's — a content card should read as a crisp sheet over the environment,
+   not as a heavy frosted pane. */
 .glass {
   background-color: var(--env-surface);
   background-image: linear-gradient(
@@ -356,8 +360,8 @@ html.lenis body {
     transparent 48%,
     color-mix(in oklab, var(--env-glass-hi) 16%, transparent) 100%
   );
-  backdrop-filter: blur(32px) saturate(122%);
-  -webkit-backdrop-filter: blur(32px) saturate(122%);
+  backdrop-filter: blur(22px) saturate(124%);
+  -webkit-backdrop-filter: blur(22px) saturate(124%);
   box-shadow:
     inset 0 1.5px 0 0 var(--env-glass-hi),
     inset 0 -6px 12px -8px rgba(var(--env-shadow-rgb), 0.18),
@@ -580,6 +584,88 @@ html.lenis body {
 }
 
 /* --------------------------------------------------------------------------
+   Gallery — "Precision Aperture" entrance.
+   Built from the logo's own rectilinear geometry. On entry a thin orange line
+   traces the frame edge, the photograph arrives through a controlled
+   rectangular mask, then its caption rises into place; the second frame follows
+   on a small stagger (--aperture-delay). clip-path / transform / opacity only.
+   It plays exactly once — the reveal observer unobserves the element — and
+   collapses to a static, fully visible layout under reduced motion.
+   -------------------------------------------------------------------------- */
+.aperture-media {
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 620ms var(--ease-cine);
+  transition-delay: calc(var(--aperture-delay, 0ms) + 130ms);
+  will-change: clip-path;
+}
+[data-reveal="aperture"].is-in .aperture-media {
+  clip-path: inset(0 0 0 0);
+}
+
+.aperture-trace {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: visible;
+  pointer-events: none;
+}
+.aperture-trace rect {
+  fill: none;
+  stroke: var(--env-accent);
+  stroke-width: 1.25;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  vector-effect: non-scaling-stroke;
+}
+[data-reveal="aperture"].is-in .aperture-trace rect {
+  animation: fb-aperture-trace 640ms var(--ease-cine) both;
+  animation-delay: var(--aperture-delay, 0ms);
+}
+
+/* Draw the perimeter, hold an instant, then dissolve the guide line. */
+@keyframes fb-aperture-trace {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  72% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+.aperture-caption {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 420ms var(--ease-cine),
+    transform 460ms var(--ease-cine);
+  transition-delay: calc(var(--aperture-delay, 0ms) + 380ms);
+}
+[data-reveal="aperture"].is-in .aperture-caption {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aperture-media {
+    clip-path: none !important;
+    transition: none !important;
+  }
+  .aperture-caption {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .aperture-trace {
+    display: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
    REACTIVE ENERGY FIELD — the environment's response layer.
    A single transparent canvas between the planet (1) and the content (10). It
    carries only light and geometry: geometric nodes, micro-lines, contours and
@@ -798,6 +884,85 @@ html.lenis body {
   animation: fb-edge-orbit 2.4s linear infinite;
 }
 
+/* Directional Ignition — the signature surface interaction, drawn from the
+   logo's own rectangular block geometry. A compact block of brand light
+   travels across the button in the reading direction once per hover, and a
+   short internal pulse answers a press. It is a single clipped overlay driven
+   by one composited transform, so it never touches layout and never runs while
+   the button is idle. */
+.btn-block {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+}
+.btn-block::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  left: 0;
+  width: 26%;
+  transform: translateX(-180%) skewX(-16deg);
+  opacity: 0;
+  will-change: transform, opacity;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, var(--env-accent) 80%, transparent) 36%,
+    color-mix(in oklab, #ffbc86 92%, transparent) 62%,
+    transparent
+  );
+}
+/* The glossy orange CTA is already brand light, so its travelling block is the
+   brighter warm highlight rather than more orange on orange. */
+.btn-surface .btn-block::before {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 246, 238, 0.72) 40%,
+    rgba(255, 214, 180, 0.5) 62%,
+    transparent
+  );
+}
+.btn-dir:hover .btn-block::before {
+  animation: fb-btn-block 620ms var(--ease-cine) both;
+}
+.btn-dir:active .btn-block::before {
+  animation: fb-btn-press 420ms var(--ease-spring) both;
+}
+@keyframes fb-btn-block {
+  0% {
+    transform: translateX(-180%) skewX(-16deg);
+    opacity: 0;
+  }
+  14% {
+    opacity: 0.92;
+  }
+  76% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateX(440%) skewX(-16deg);
+    opacity: 0;
+  }
+}
+@keyframes fb-btn-press {
+  0% {
+    transform: translateX(-60%) skewX(-16deg) scaleY(0.5);
+    opacity: 0.5;
+  }
+  42% {
+    transform: translateX(30%) skewX(-16deg) scaleY(1);
+    opacity: 0.92;
+  }
+  100% {
+    transform: translateX(130%) skewX(-16deg) scaleY(1);
+    opacity: 0;
+  }
+}
+
 /* Orbital — a premium dark surface. The trailing icon is promoted into a
    compact orange circular badge that rotates and steps forward on hover, and
    a warm perimeter light appears around the button. */
@@ -912,6 +1077,11 @@ html.lenis body {
   }
   .btn-surface:hover .btn-ignite {
     animation: none;
+  }
+  .btn-dir:hover .btn-block::before,
+  .btn-dir:active .btn-block::before {
+    animation: none;
+    opacity: 0;
   }
 }
 
@@ -1043,6 +1213,29 @@ html.lenis body {
   transform: translateY(0);
 }
 
+/* The Precision Aperture frame owns its own entrance — the outer box arrives
+   instantly and only the inner mask, edge trace and caption animate. Declared
+   after the generic reveal rules so it wins on source order. */
+[data-reveal="aperture"] {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
+/* The section index's brand block. Drawn from the logo's rectangular geometry,
+   it grows into place as its section reveals — the same accent that marks the
+   loader, the buttons and the photography, reused as an editorial detail. */
+.idx-block {
+  transform: scaleY(0.001);
+  transform-origin: top;
+  transition: transform 620ms var(--ease-cine) 120ms;
+}
+[data-reveal].is-in .idx-block,
+[data-reveal="mask"].is-in .idx-block,
+[data-reveal="aperture"].is-in .idx-block {
+  transform: scaleY(1);
+}
+
 /* --------------------------------------------------------------------------
    Motion
    -------------------------------------------------------------------------- */
@@ -1162,7 +1355,8 @@ html.lenis body {
     transition-duration: 0.001ms !important;
   }
   [data-reveal],
-  [data-reveal] .mask-inner {
+  [data-reveal] .mask-inner,
+  .idx-block {
     opacity: 1 !important;
     transform: none !important;
     clip-path: none !important;
@@ -1195,6 +1389,23 @@ html.fb-intro body {
 #site-content {
   position: relative;
   z-index: 10;
+}
+
+/* --------------------------------------------------------------------------
+   Floating corner controls yield to the content.
+   ScrollEngine writes data-scrolling on <html> once per state change. While the
+   reader is moving, the two corner docks fade out so they can never sit on top
+   of a photograph or a caption; they return the moment the page settles.
+   -------------------------------------------------------------------------- */
+.fb-float {
+  transition:
+    opacity 420ms var(--ease-cine),
+    transform 520ms var(--ease-cine);
+}
+html[data-scrolling="true"] .fb-float {
+  opacity: 0 !important;
+  transform: translateY(14px);
+  pointer-events: none;
 }
 
 /* --------------------------------------------------------------------------

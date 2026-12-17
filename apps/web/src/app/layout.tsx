@@ -82,11 +82,11 @@ export const viewport: Viewport = {
  * without ever gating a visitor who has already seen it (or who has reduced
  * motion enabled). The class is removed again by <IntroLoader />.
  *
- * The 5s failsafe is a plain, framework-free backstop: if the app bundle never
+ * The 3s failsafe is a plain, framework-free backstop: if the app bundle never
  * hydrates after this script has frozen the document, the class is still
  * dropped, so the loader can never leave the site stuck behind it.
  */
-const INTRO_BOOTSTRAP = `(function(){try{var d=document.documentElement;if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;if(sessionStorage.getItem("fb.intro.v1"))return;d.classList.add("fb-intro");setTimeout(function(){d.classList.remove("fb-intro");},5000);}catch(e){}})();`;
+const INTRO_BOOTSTRAP = `(function(){try{var d=document.documentElement;if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;if(sessionStorage.getItem("fb.intro.v1"))return;d.classList.add("fb-intro");setTimeout(function(){d.classList.remove("fb-intro");},3000);}catch(e){}})();`;
 
 export default function RootLayout({
   children,

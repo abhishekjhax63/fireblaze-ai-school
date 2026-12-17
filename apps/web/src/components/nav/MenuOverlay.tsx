@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowUpRight } from "lucide-react";
 import { FireblazeMark } from "@/components/brand/FireblazeMark";
 import { BRAND, CENTERS, CONTACT, NAV, verifiedSocials } from "@/lib/site";
@@ -25,6 +25,7 @@ export default function MenuOverlay() {
     menuStore.server,
   );
   const pathname = usePathname();
+  const reduce = useReducedMotion();
 
   // Route changes close the menu.
   useEffect(() => {
@@ -71,6 +72,33 @@ export default function MenuOverlay() {
           />
           {/* watermark */}
           <FireblazeMark className="pointer-events-none absolute -right-16 -top-10 h-[52vmin] w-[52vmin] text-[rgba(255,133,43,0.09)]" />
+
+          {/* Five horizontal brand bands retract as the sheet opens — the same
+              block geometry as the logo and the loader, so the menu reads as a
+              continuation of the identity rather than a separate screen. */}
+          <div
+            className="pointer-events-none absolute inset-0 z-10 overflow-hidden"
+            aria-hidden
+          >
+            {Array.from({ length: 5 }).map((_, i) => (
+              <motion.span
+                key={i}
+                initial={{ scaleY: reduce ? 0 : 1 }}
+                animate={{ scaleY: 0 }}
+                transition={{
+                  duration: 0.46,
+                  ease: EASE,
+                  delay: reduce ? 0 : 0.04 + i * 0.035,
+                }}
+                className="absolute inset-x-0 block bg-[#fff8ef]"
+                style={{
+                  top: `${i * 20}%`,
+                  height: "20%",
+                  transformOrigin: i % 2 === 0 ? "top" : "bottom",
+                }}
+              />
+            ))}
+          </div>
 
           <div className="relative mx-auto w-full max-w-[1760px] px-4 pb-14 pt-28 sm:px-7 sm:pt-32">
             <div className="grid gap-14 lg:grid-cols-[1.5fr_1fr] lg:gap-20">

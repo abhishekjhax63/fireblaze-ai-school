@@ -43,7 +43,11 @@ export default function SectionIndicator() {
   return (
     <div
       className={cn(
-        "fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-50 transition-all duration-500 [transition-timing-function:var(--ease-cine)] sm:bottom-6 sm:left-7",
+        // Below the desktop breakpoint the navigator competes with the photo
+        // frames for the bottom-left corner, so it stands down and leaves the
+        // space to the content — the small-screen layout keeps only the
+        // essential controls.
+        "fb-float fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-50 max-lg:hidden sm:bottom-6 sm:left-7",
         menuOpen
           ? "pointer-events-none translate-y-3 opacity-0"
           : "opacity-100",
