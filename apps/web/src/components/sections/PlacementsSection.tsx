@@ -68,7 +68,7 @@ export function PlacementsSection() {
               {[...HIRING_COMPANIES, ...HIRING_COMPANIES].map((c, i) => (
                 <span
                   key={`${c}-${i}`}
-                  className="rounded-full border border-[var(--env-line)] px-4 py-2 text-[12.5px] text-[var(--env-text-soft)]"
+                  className="chip px-4 py-2 text-[12.5px]"
                 >
                   {c}
                 </span>

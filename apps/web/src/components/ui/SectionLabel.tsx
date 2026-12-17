@@ -32,14 +32,19 @@ export function SectionLabel({
           />
         </span>
       )}
-      <span className="label !text-[10px] !tracking-[0.2em] text-[var(--env-text)]">
+      <span className="label whitespace-nowrap !text-[10px] !tracking-[0.2em] text-[var(--env-text)]">
         {children}
       </span>
       {trail && (
-        <>
+        // The trailing brand line is the first thing to go when the pill runs
+        // out of room. On a phone the two halves wrap into a tall, broken badge
+        // — the tagline is not worth that, so the pill stays one clean line.
+        <span className="hidden items-center gap-2.5 sm:inline-flex">
           <span className="h-3 w-px bg-[var(--env-line)]" />
-          <span className="label !text-[10px] !tracking-[0.18em]">{trail}</span>
-        </>
+          <span className="label whitespace-nowrap !text-[10px] !tracking-[0.18em]">
+            {trail}
+          </span>
+        </span>
       )}
     </span>
   );

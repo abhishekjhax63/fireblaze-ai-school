@@ -89,7 +89,10 @@ const LIGHT = {
   ink: [255, 248, 239] as RGB,
   text: [17, 17, 17] as RGB,
   textSoft: [85, 66, 56, 0.82] as RGBA,
-  surface: [255, 248, 232, 0.8] as RGBA,
+  // The surface sits a touch under full opacity: enough body that a panel is
+  // always readable over the planet's limb, still translucent enough that the
+  // environment shows through it.
+  surface: [255, 248, 232, 0.84] as RGBA,
   glassBorder: [255, 255, 255, 0.9] as RGBA,
   glassHi: [255, 255, 255, 0.96] as RGBA,
   line: [17, 17, 17, 0.1] as RGBA,
@@ -100,7 +103,7 @@ const DARK = {
   ink: [9, 13, 26] as RGB,
   text: [241, 245, 255] as RGB,
   textSoft: [204, 218, 240, 0.84] as RGBA,
-  surface: [18, 27, 50, 0.72] as RGBA,
+  surface: [18, 27, 50, 0.78] as RGBA,
   glassBorder: [255, 255, 255, 0.26] as RGBA,
   glassHi: [255, 255, 255, 0.36] as RGBA,
   line: [255, 255, 255, 0.16] as RGBA,
@@ -202,9 +205,17 @@ export function sampleEnvironment(progress: number): EnvState {
   const ink = mixRGB(LIGHT.ink, DARK.ink, tone);
   const veil = mixRGB(VEIL_LIGHT, VEIL_DARK, toneVeil);
   const textSoft = mixRGBA(LIGHT.textSoft, DARK.textSoft, toneType);
-  const surface = mixRGBA(LIGHT.surface, DARK.surface, darkness);
-  const glassBorder = mixRGBA(LIGHT.glassBorder, DARK.glassBorder, darkness);
-  const glassHi = mixRGBA(LIGHT.glassHi, DARK.glassHi, darkness);
+  // The glass body rides the same crisp flip as the type, deliberately. Lerping
+  // it across the whole journey instead leaves every panel at a mid grey
+  // exactly through sunset — the one stretch where the interface reads muddy
+  // rather than art-directed — and it also decouples the surface from the copy
+  // sitting on it. Sharing the type's band keeps the two locked together:
+  // warm ivory glass under near-black copy, then deep charcoal night glass
+  // under near-white copy, with the swap happening in one short, coordinated
+  // moment as the sun goes down.
+  const surface = mixRGBA(LIGHT.surface, DARK.surface, toneType);
+  const glassBorder = mixRGBA(LIGHT.glassBorder, DARK.glassBorder, toneType);
+  const glassHi = mixRGBA(LIGHT.glassHi, DARK.glassHi, toneType);
   const line = mixRGBA(LIGHT.line, DARK.line, tone);
   const accent = mixRGB(LIGHT.accent, DARK.accent, tone);
 

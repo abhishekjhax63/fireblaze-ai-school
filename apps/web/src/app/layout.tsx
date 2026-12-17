@@ -4,10 +4,10 @@ import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import "./globals.css";
 
-import EnergyField from "@/components/engine/EnergyField";
 import Environment from "@/components/engine/Environment";
 import ScrollEngine from "@/components/engine/ScrollEngine";
 import SmoothScroll from "@/components/engine/SmoothScroll";
+import SolarTouch from "@/components/engine/SolarTouch";
 import SiteGlobe from "@/components/globe/SiteGlobe";
 import IntroLoader from "@/components/loader/IntroLoader";
 import MenuOverlay from "@/components/nav/MenuOverlay";
@@ -123,9 +123,10 @@ export default function RootLayout({
         <SectionIndicator />
         <UtilityDock />
 
-        {/* Signature reactive energy field — the environment itself responds to
-            the pointer. Decorative, pointer-events: none, behind all content. */}
-        <EnergyField />
+        {/* Solar Touch — one pointer response for every optical surface. It
+            writes the specular origin the glass, photo frames and buttons read,
+            and aims the Earth's own highlight. No canvas, no cursor graphic. */}
+        <SolarTouch />
 
         <div id="site-content">
           {children}

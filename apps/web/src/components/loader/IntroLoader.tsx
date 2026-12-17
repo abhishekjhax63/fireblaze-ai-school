@@ -11,54 +11,64 @@ import { cn } from "@/lib/utils";
 const FLAG = "fb.intro.v1";
 
 /**
- * Hard ceiling on the whole transition. If a tween stalls, the tab is
- * backgrounded or a frame budget is dropped, the overlay still leaves — the
- * site can never remain stuck behind it. The decorative sequence itself is
- * ~1.05s, so this is a backstop, never the pacing.
+ * Hard ceiling on the whole transition. The decorative sequence is ~880ms, so
+ * this is a backstop that only ever fires if a tween stalls or the tab is
+ * backgrounded mid-sequence — never the pacing.
  */
-const SAFE_MS = 2600;
+const SAFE_MS = 1800;
 
-/** The mark's five bars, expanded to five horizontal screen masks. */
+/** The mark's five rows, expanded to five full-height horizontal regions. */
 const BAND_COUNT = 5;
 
-/** One continuous Fireblaze field — a single image sliced across the masks. */
-const FIELD =
-  "radial-gradient(128% 108% at 16% 0%, #ff9c55 0%, #ff7a29 26%, #ff531d 58%, #e8380f 86%, #d92e0c 100%)";
+/**
+ * The brand surface. One flat, saturated Fireblaze orange, used at every scale:
+ * the small logo tile, the full-bleed plane it grows into, and the five regions
+ * that plane opens along. Because it is a single solid colour the hand-over
+ * between those three states is invisible — there is nothing to mismatch.
+ */
+const SURFACE = "#ff5a1f";
+
+/** The warm ivory the sequence opens on. Matches the pre-paint background. */
+const IVORY = "#fdf7f0";
 
 type Status = "idle" | "playing" | "done";
 
 /**
- * FIREBLAZE — BEYOND THE FRAME.
+ * FIREBLAZE — FIRST LIGHT.
  *
- * The signature brand transition. It is built entirely from the original mark's
- * rectilinear geometry rather than any generic loader motif: the logo's five
- * bars are expanded into five horizontal screen masks that together form one
- * continuous Fireblaze orange surface, the white mark is *lit in* through a
- * precision directional mask, then the masks retract in coordinated horizontal
- * regions to open the actual homepage — Earth, headline and navigation arriving
- * as one continuous composition.
+ * The signature loading experience. It is deliberately the shortest thing on
+ * the page and the least complicated: a warm ivory field, the original mark
+ * arriving at rest, one controlled reflection travelling across its five white
+ * segments, and then the mark's own orange surface expanding into a full-bleed
+ * plane that opens along its five rows to hand over to the site.
  *
- *   Phase 1 · Orange Ignition     (0 → 180ms)   the white mark reveals directionally
- *   Phase 2 · Geometric Expansion  (180 → 460ms) the geometry opens out into the surface
- *   Phase 3 · Cinematic Portal     (450 → 990ms) the masks retract, opening the site
- *   Phase 4 · Brand Continuity     (860 → 1060ms) the overlay hands over and dissolves
+ *   Phase 1 · First Light    (0 → 180ms)    the mark arrives, sharp and at rest
+ *   Phase 2 · Reflection     (160 → 460ms)  a narrow light band crosses the segments
+ *   Phase 3 · Expansion      (430 → 660ms)  the orange surface grows to full bleed
+ *   Phase 4 · The Opening    (640 → 840ms)  the plane opens along the mark's five rows
+ *   Phase 5 · Hand-over      (830 → 880ms)  the overlay dissolves onto the live page
  *
- * Deliberately light: inline SVG, CSS clip-path and transforms, a short GSAP
- * timeline, one DOM overlay. No WebGL, no canvas, no particles, no full-screen
- * blur, no percentage counter, and no waiting on Earth textures or
- * below-the-fold media — those stream in behind an already-usable interface.
- * Skipped entirely for reduced motion and repeat visits, escapable at any
- * moment, and never a gate.
+ * Nothing here is a gate. No WebGL, no canvas, no particles, no rotating logo,
+ * no assembled fragments, no percentage counter, no animated blur, and no wait
+ * on Earth textures or below-the-fold media — they stream in behind an interface
+ * that is already usable. The whole thing is one DOM layer, an inline SVG and a
+ * short GSAP timeline, so it cannot outlive the page it is covering: the overlay
+ * is transparent and click-through until the timeline actually starts, has a
+ * hard 1.8s ceiling, and yields to Escape or the skip control at any moment.
+ * Reduced motion and repeat visits skip it entirely; a failure anywhere in the
+ * decorative timeline still leaves the site open and usable.
  */
 export default function IntroLoader() {
   const [status, setStatus] = useState<Status>("idle");
   const doneRef = useRef(false);
 
   const overlay = useRef<HTMLDivElement>(null);
-  const mark = useRef<SVGSVGElement>(null);
+  const field = useRef<HTMLDivElement>(null);
+  const tile = useRef<HTMLDivElement>(null);
+  const mark = useRef<SVGGElement>(null);
+  const sheen = useRef<SVGGElement>(null);
   const word = useRef<HTMLSpanElement>(null);
   const bands = useRef<(HTMLSpanElement | null)[]>([]);
-  const sweeps = useRef<(HTMLSpanElement | null)[]>([]);
 
   const complete = useCallback(() => {
     if (doneRef.current) return;
@@ -76,7 +86,7 @@ export default function IntroLoader() {
   useEffect(() => {
     const root = document.documentElement;
 
-    // The pre-paint script only adds this class when the transition should play.
+    // The pre-paint script only adds this class when the sequence should play.
     if (!root.classList.contains("fb-intro")) {
       setStatus("done");
       return;
@@ -86,71 +96,82 @@ export default function IntroLoader() {
     window.scrollTo(0, 0);
 
     // The Earth streams in behind the interface. The promise is never awaited —
-    // it can neither block nor break the transition.
+    // it can neither block nor delay the transition.
     loadGlobeTextures(detectQuality(), () => {});
 
-    const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
     const bandEls = bands.current.filter(Boolean) as HTMLSpanElement[];
-    const sweepEls = sweeps.current.filter(Boolean) as HTMLSpanElement[];
+    const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
 
-    /* Phase 1 — Orange Ignition. A clean Fireblaze orange surface, and the
-       original white mark lit in through a precision directional mask. Sharp
-       and confident — the mark is revealed, never assembled from fragments. */
+    /* Phase 1 · First Light. The mark is simply there, at rest — arrived, not
+       assembled. A touch of scale keeps it from feeling pasted on. */
     tl.fromTo(
-      mark.current,
-      { clipPath: "inset(0% 100% 0% 0%)", opacity: 0 },
-      {
-        clipPath: "inset(0% 0% 0% 0%)",
-        opacity: 1,
-        duration: 0.3,
-        ease: "power2.out",
-      },
-      0.02,
-    );
+      tile.current,
+      { opacity: 0, scale: 0.94 },
+      { opacity: 1, scale: 1, duration: 0.22, ease: "power2.out" },
+      0,
+    )
+      .fromTo(
+        word.current,
+        { opacity: 0, y: 8 },
+        { opacity: 1, y: 0, duration: 0.22 },
+        0.06,
+      )
 
-    /* Phase 2 — Geometric Expansion. The mark's rectilinear geometry opens
-       outward and dissolves into the surface, while a coordinated optical
-       sweep crosses the five horizontal masks — the identity opening the
-       website rather than a logo spinning in place. */
-    tl.to(
-      mark.current,
-      { scale: 1.3, opacity: 0, duration: 0.32, ease: "power2.in" },
-      0.16,
-    ).to(word.current, { opacity: 0, y: -6, duration: 0.24 }, 0.16);
+      /* Phase 2 · Reflection. A single narrow band of light crosses the five
+         white segments, left to right, in one unhurried pass. It is the only
+         ornament in the whole sequence. */
+      .fromTo(
+        sheen.current,
+        { attr: { transform: `translate(${-SHEEN_W} 0)` } },
+        {
+          attr: { transform: `translate(${LOGO_BOX + 8} 0)` },
+          duration: 0.3,
+          ease: "power2.inOut",
+        },
+        0.16,
+      )
 
-    sweepEls.forEach((el, i) => {
-      tl.fromTo(
-        el,
-        { xPercent: -130 },
-        { xPercent: 130, duration: 0.44, ease: "power2.inOut" },
-        0.16 + i * 0.028,
-      );
-    });
+      /* Phase 3 · Expansion. The wordmark and the mark step out of the way as
+         the orange surface behind them grows past the edges of the viewport.
+         `fb-intro` is released half way through so the hero's own entrance runs
+         *into* the opening rather than waiting behind it. */
+      .to(word.current, { opacity: 0, y: -6, duration: 0.14 }, 0.43)
+      .to([mark.current, sheen.current], { opacity: 0, duration: 0.1 }, 0.44)
+      .to(
+        tile.current,
+        {
+          scale: COVER_SCALE,
+          duration: 0.23,
+          ease: "power2.in",
+          onStart: () => root.classList.remove("fb-intro"),
+        },
+        0.43,
+      )
 
-    /* Phase 3 — Cinematic Portal. The masks retract in coordinated horizontal
-       regions (alternating origins, small stagger), revealing the real
-       homepage beneath. Removing `fb-intro` here releases the hero's entrance
-       so the site arrives *through* the portal as one composition. */
-    tl.to(
-      bandEls,
-      {
-        scaleY: 0,
-        duration: 0.42,
-        ease: "power3.inOut",
-        stagger: { each: 0.04, from: "start" },
-        onStart: () => root.classList.remove("fb-intro"),
-      },
-      0.4,
-    );
+      /* Phase 4 · The Opening. Three states of the same solid orange change
+         place on one frame: the ivory field and the grown tile leave, and the
+         five regions that make the plane arrive already covering the viewport.
+         They then travel out horizontally — alternating sides, small stagger —
+         which is the mark's own row structure doing the opening. */
+      .set(bandEls, { opacity: 1 }, 0.64)
+      .set([field.current, tile.current], { opacity: 0 }, 0.64)
+      .to(
+        bandEls,
+        {
+          xPercent: (i) => (i % 2 === 0 ? -101 : 101),
+          duration: 0.2,
+          ease: "power3.inOut",
+          stagger: 0.022,
+        },
+        0.65,
+      )
 
-    /* Phase 4 — Brand Continuity. The overlay hands over and dissolves; the
-       permanent top-left logo, headline and controls are simply already in
-       place beneath it, so nothing jumps. */
-    tl.to(overlay.current, { opacity: 0, duration: 0.2, ease: "power2.in" }, 0.86);
+      /* Phase 5 · Hand-over. Nothing jumps: by now the real page has been
+         sitting underneath, already arrived. */
+      .to(overlay.current, { opacity: 0, duration: 0.08 }, 0.84);
 
     tl.eventCallback("onComplete", complete);
 
-    // Safety net — leave no matter what.
     const safe = window.setTimeout(complete, SAFE_MS);
 
     const onKey = (e: KeyboardEvent) => {
@@ -182,10 +203,10 @@ export default function IntroLoader() {
   return (
     <div
       ref={overlay}
-      data-loader="beyond-the-frame"
+      data-loader="first-light"
       className={cn(
         "fixed inset-0 z-[100] overflow-hidden",
-        // Idle is the server-rendered state. If the bundle never hydrates the
+        // Idle is the server-rendered state. If the bundle never hydrates, the
         // overlay stays transparent *and* stops intercepting clicks, so the
         // site is always reachable behind it.
         status === "idle" && "pointer-events-none",
@@ -195,9 +216,8 @@ export default function IntroLoader() {
       aria-modal={status !== "idle"}
       aria-label="Loading Fireblaze AI School"
     >
-      {/* The five horizontal masks. A single field image is sliced across them
-          (background-size 100% 500%, stepped position), so together they read
-          as one continuous Fireblaze orange plane until the masks retract. */}
+      {/* Phase 4's plane. Five full-height regions that read as one continuous
+          orange surface — the mark's five rows, scaled to the viewport. */}
       <div className="absolute inset-0" aria-hidden>
         {Array.from({ length: BAND_COUNT }).map((_, i) => (
           <span
@@ -205,66 +225,98 @@ export default function IntroLoader() {
             ref={(el) => {
               bands.current[i] = el;
             }}
-            className="absolute left-0 w-full overflow-hidden will-change-transform"
+            className="absolute left-0 w-full opacity-0 will-change-transform"
             style={{
               top: `${(i * 100) / BAND_COUNT}%`,
               height: `${100 / BAND_COUNT}%`,
-              transformOrigin: i % 2 === 0 ? "top" : "bottom",
-              backgroundImage: FIELD,
-              backgroundSize: "100% 500%",
-              backgroundPosition: `0% ${i * 25}%`,
+              background: SURFACE,
             }}
-          >
-            {/* A precision scan line crossing each mask — a thin travelling
-                highlight rather than a block of light, so the surface reads as
-                one instrument panel being calibrated instead of a stack of
-                translucent rectangles sliding over each other. */}
-            <span
-              ref={(el) => {
-                sweeps.current[i] = el;
-              }}
-              className="absolute left-0 h-[2px] w-[42%] will-change-transform"
-              style={{
-                top: `calc(${50 + (i % 2 === 0 ? -14 : 14)}% - 1px)`,
-                background:
-                  "linear-gradient(90deg, transparent, rgba(255,255,255,0.95) 52%, transparent)",
-              }}
-            />
-          </span>
+          />
         ))}
       </div>
 
-      {/* The original mark — exact geometry, exact orange brand surface behind
-          it. Revealed directionally, then expanded into the masks above. */}
+      {/* The warm ivory field the sequence opens on. It leaves together with
+          the grown tile, at the instant the orange plane covers the viewport. */}
+      <div
+        ref={field}
+        data-first-light-field
+        className="absolute inset-0"
+        style={{ background: IVORY }}
+        aria-hidden
+      />
+
+      {/* The original mark on its own brand surface. Exact geometry from
+          lib/brand.ts — never redrawn, never assembled from fragments. */}
       <div className="pointer-events-none absolute inset-0 grid place-items-center">
-        <div className="relative grid place-items-center">
+        <div
+          ref={tile}
+          className="grid h-[104px] w-[104px] place-items-center rounded-[28%] opacity-0 will-change-transform sm:h-[124px] sm:w-[124px]"
+          style={{ background: SURFACE, transformOrigin: "50% 50%" }}
+        >
           <svg
-            ref={mark}
             viewBox={`0 0 ${LOGO_BOX} ${LOGO_BOX}`}
-            className="h-[104px] w-[104px] opacity-0 will-change-transform sm:h-[124px] sm:w-[124px]"
+            className="h-[62%] w-[62%]"
             role="img"
             aria-label="Fireblaze"
-            fill="#FFF5EE"
           >
-            {F_SEGMENTS.map((s, i) => (
-              <rect key={i} x={s.x} y={s.y} width={s.w} height={s.h} />
-            ))}
+            <g ref={mark}>
+              {F_SEGMENTS.map((s, i) => (
+                <rect
+                  key={i}
+                  x={s.x}
+                  y={s.y}
+                  width={s.w}
+                  height={s.h}
+                  fill="#FFF6EE"
+                />
+              ))}
+            </g>
+            {/* The reflection: the same five segments, painted with a narrow
+                band of light and slid across the mark. Clipped to the mark by
+                construction — it can only ever light the segments themselves. */}
+            <g ref={sheen} opacity={0.9}>
+              {F_SEGMENTS.map((s, i) => (
+                <rect
+                  key={i}
+                  x={s.x}
+                  y={s.y}
+                  width={s.w}
+                  height={s.h}
+                  fill="url(#fb-first-light-sheen)"
+                />
+              ))}
+            </g>
+            <defs>
+              <linearGradient
+                id="fb-first-light-sheen"
+                gradientUnits="userSpaceOnUse"
+                x1={0}
+                y1={0}
+                x2={SHEEN_W}
+                y2={0}
+              >
+                <stop offset="0%" stopColor="#fff" stopOpacity="0" />
+                <stop offset="42%" stopColor="#fff" stopOpacity="0.72" />
+                <stop offset="58%" stopColor="#fff" stopOpacity="0.72" />
+                <stop offset="100%" stopColor="#fff" stopOpacity="0" />
+              </linearGradient>
+            </defs>
           </svg>
-          <span
-            ref={word}
-            className="mt-6 block text-[10px] font-semibold uppercase tracking-[0.46em] text-[#fff5ee]/90 opacity-0"
-          >
-            Fireblaze AI School
-          </span>
         </div>
+
+        <span
+          ref={word}
+          className="absolute mt-[190px] block text-[9.5px] font-medium uppercase tracking-[0.46em] text-[#8a5a3c] opacity-0 sm:mt-[220px]"
+        >
+          Fireblaze AI School
+        </span>
       </div>
 
-      {/* Skip — the transition is never a gate, so the escape hatch is always
-          present alongside Escape. */}
+      {/* Never a gate: the escape hatch sits alongside Escape. */}
       <button
         type="button"
         onClick={complete}
-        className="group absolute bottom-5 right-5 flex items-center gap-2 rounded-[10px] border border-white/25 bg-white/10 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.22em] text-white/90 backdrop-blur-md transition-colors duration-300 hover:bg-white/20 sm:bottom-7 sm:right-7"
+        className="group absolute bottom-5 right-5 flex items-center gap-2 rounded-[10px] bg-white/75 px-4 py-2 text-[10px] font-medium uppercase tracking-[0.22em] text-[#4a2410] ring-1 ring-black/[0.06] transition-colors duration-300 hover:bg-white/95 sm:bottom-7 sm:right-7"
       >
         Skip
         <span className="text-[13px] leading-none transition-transform duration-300 group-hover:translate-x-0.5">
@@ -274,3 +326,13 @@ export default function IntroLoader() {
     </div>
   );
 }
+
+/** Width of the reflection band, in logo units. */
+const SHEEN_W = 46;
+
+/**
+ * How far the 104/124px tile must scale to clear the viewport, whatever its
+ * size. 18× covers a 1440×900 window with room to spare and still leaves the
+ * growth reading as a deliberate move rather than an instant cut.
+ */
+const COVER_SCALE = 18;

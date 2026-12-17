@@ -137,7 +137,7 @@ export function EventsSection() {
           {[...COLLEGE_PARTNERS, ...COLLEGE_PARTNERS].map((c, i) => (
             <span
               key={`${c}-${i}`}
-              className="rounded-full border border-[var(--env-line)] px-5 py-2.5 text-[12.5px] text-[var(--env-text-soft)]"
+              className="chip px-5 py-2.5 text-[12.5px]"
             >
               {c}
             </span>

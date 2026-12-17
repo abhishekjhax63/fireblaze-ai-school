@@ -14,8 +14,7 @@ import { isCoarsePointer, scroll } from "@/lib/scene-store";
  * the page, so the whole interface re-tones with the sky rather than switching
  * between fixed themes.
  *
- * It also owns the pointer-reactive specular sweep shared by every glass
- * surface, so individual components never need their own pointer listeners.
+ * Pointer response lives in <SolarTouch />; this component owns only the sky.
  */
 export default function Environment() {
   useEffect(() => {
@@ -46,45 +45,8 @@ export default function Environment() {
     };
     raf = requestAnimationFrame(tick);
 
-    /* Pointer-reactive surface lighting for the liquid glass: the specular
-       origin (--mx/--my) and the normalised offset (--mxn/--myn) that the 3D
-       card tilt is computed from, so no surface needs its own listener.
-
-       It is a hover effect — every rule that consumes it is either `:hover` or
-       `(hover: hover)` scoped — so on touch-first hardware it can never produce
-       a visible result, and the listener is not attached at all rather than
-       doing a layout read per touch point for nothing. */
-    let current: HTMLElement | null = null;
-
-    const onMove = (event: PointerEvent) => {
-      const target = event.target as Element | null;
-      const el = target?.closest?.(
-        ".glass, .glass-deep, .glass-soft, .brand-glass, .photo-frame",
-      ) as HTMLElement | null;
-
-      if (el !== current) {
-        if (current) {
-          current.style.setProperty("--mxn", "0");
-          current.style.setProperty("--myn", "0");
-        }
-        current = el;
-      }
-      if (!el) return;
-
-      const r = el.getBoundingClientRect();
-      if (!r.width || !r.height) return;
-      const x = (event.clientX - r.left) / r.width;
-      const y = (event.clientY - r.top) / r.height;
-      el.style.setProperty("--mx", `${x * 100}%`);
-      el.style.setProperty("--my", `${y * 100}%`);
-      el.style.setProperty("--mxn", (x * 2 - 1).toFixed(3));
-      el.style.setProperty("--myn", (y * 2 - 1).toFixed(3));
-    };
-    if (!coarse) document.addEventListener("pointermove", onMove, { passive: true });
-
     return () => {
       cancelAnimationFrame(raf);
-      document.removeEventListener("pointermove", onMove);
     };
   }, []);
 

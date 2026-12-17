@@ -131,7 +131,6 @@ function FrameTile({ frame, onOpen }: { frame: Frame; onOpen: () => void }) {
       <button
         type="button"
         onClick={onOpen}
-        data-field-quiet
         aria-label={`Open ${frame.title} in full screen`}
         className={cn(
           "photo-frame group flex w-full cursor-zoom-in flex-col p-2 text-left sm:p-2.5",
