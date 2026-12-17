@@ -4,9 +4,9 @@
  * The mark is a geometric, rectilinear "F" built from five rectangular
  * segments on a 120x120 grid. This exact geometry is reused in three places so
  * the brand never drifts:
- *   1. <FireblazeMark />   — inline SVG (sharp at any DPI)
- *   2. loader FragmentLogo — extruded 3D boxes assembled in space
- *   3. favicon / app icon  — generated from the same rects
+ *   1. <FireblazeMark />     — inline SVG (sharp at any DPI)
+ *   2. loader IntroLoader    — the five segments assemble in the logo animation
+ *   3. favicon / app icon    — generated from the same rects
  *
  * Do not distort, re-space or re-proportion these segments.
  */

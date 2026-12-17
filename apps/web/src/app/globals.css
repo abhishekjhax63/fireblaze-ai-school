@@ -30,6 +30,10 @@
   /* Type */
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", sans-serif;
+  /* Editorial display cut for headlines — a rounder, more confident voice than
+     the UI sans, with the sans kept as the fallback if it ever fails to load. */
+  --font-display: var(--font-manrope), var(--font-geist-sans), ui-sans-serif,
+    system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", Menlo,
     monospace;
 
@@ -562,6 +566,117 @@ html.lenis body {
 }
 
 /* --------------------------------------------------------------------------
+   Signature button system.
+   One shared interaction layer beneath the four Fireblaze button styles:
+     · Ignition      glossy orange gradient — diagonal sweep + pointer sheen
+     · Optical glass the existing .glass / .glass-soft optical stack
+     · Orbital       dark espresso + warm border + orange circular arrow badge
+     · Editorial     quiet text action with a left-to-right animated underline
+   --mx / --my are written by <MagneticButton /> on every pointer move, so the
+   surface highlight follows the cursor instead of sitting in a fixed spot.
+   -------------------------------------------------------------------------- */
+.btn-surface {
+  position: relative;
+  isolation: isolate;
+}
+.btn-surface::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  mix-blend-mode: soft-light;
+  transition: opacity 420ms var(--ease-cine);
+  background: radial-gradient(
+    130px 84px at var(--mx, 50%) var(--my, 0%),
+    rgba(255, 255, 255, 0.92),
+    rgba(255, 214, 180, 0.24) 42%,
+    transparent 72%
+  );
+}
+.btn-surface:hover::after {
+  opacity: 0.85;
+}
+/* Press feedback: a quick internal light rather than a colour jump. */
+.btn-surface:active::after {
+  opacity: 1;
+}
+
+/* Orbital — a premium dark surface. The trailing icon is promoted into a
+   compact orange circular badge that rotates and steps forward on hover, and
+   a warm perimeter light appears around the button. */
+.btn-orbital {
+  border: 1px solid color-mix(in oklab, var(--env-accent) 52%, transparent);
+  background: radial-gradient(120% 170% at 30% 0%, #2a1a12, #150b06 72%);
+  color: #fff4ea;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.16),
+    inset 0 -2px 6px -2px rgba(0, 0, 0, 0.6),
+    0 16px 34px -18px rgba(120, 40, 10, 0.85);
+}
+.btn-orbital > svg:last-child {
+  box-sizing: content-box;
+  width: 1rem;
+  height: 1rem;
+  padding: 5px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ff8347, #e0430f);
+  color: #fff8f1;
+  box-shadow: 0 4px 12px -4px rgba(224, 67, 15, 0.9);
+  transition: transform 420ms var(--ease-spring);
+}
+.btn-orbital:hover {
+  border-color: color-mix(in oklab, var(--env-accent) 88%, transparent);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.2),
+    inset 0 -2px 6px -2px rgba(0, 0, 0, 0.6),
+    0 0 0 3px color-mix(in oklab, var(--env-accent) 20%, transparent),
+    0 20px 40px -18px rgba(224, 67, 15, 0.9);
+}
+.btn-orbital:hover > svg:last-child {
+  transform: rotate(-45deg) translate(1px, -1px);
+}
+
+/* Editorial — a quiet supporting action with a precision underline that draws
+   left-to-right, a diagonal arrow step and a warm text transition. */
+.btn-editorial {
+  border: 0;
+  height: auto;
+  padding: 0;
+  background: transparent;
+  color: var(--env-text);
+}
+.btn-editorial::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 5px;
+  height: 1px;
+  width: 100%;
+  background: currentColor;
+  opacity: 0.38;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition:
+    transform 480ms var(--ease-cine),
+    opacity 300ms var(--ease-cine);
+}
+.btn-editorial:hover {
+  color: var(--env-accent);
+}
+.btn-editorial:hover::after {
+  opacity: 0.9;
+  transform: scaleX(1);
+}
+.btn-editorial > svg:last-child {
+  transition: transform 420ms var(--ease-spring);
+}
+.btn-editorial:hover > svg:last-child {
+  transform: translate(3px, -3px);
+}
+
+/* --------------------------------------------------------------------------
    Cursor-responsive 3D tilt — for interactive glass cards.
    --mxn / --myn are the pointer position inside the element, normalised to
    -1..1 and written by Environment.tsx. The whole transform is declared in one
@@ -638,7 +753,8 @@ html.lenis body {
 }
 
 .display {
-  font-weight: 500;
+  font-family: var(--font-display);
+  font-weight: 600;
   letter-spacing: -0.035em;
   line-height: 0.98;
   text-wrap: balance;
@@ -867,10 +983,38 @@ html.fb-intro body {
    line of a headline
    -------------------------------------------------------------------------- */
 .fire-text {
-  background: linear-gradient(96deg, #ff852b 0%, #ff5722 52%, #ff1744 100%);
+  background: linear-gradient(
+    100deg,
+    #ff852b 0%,
+    #ff5722 28%,
+    #ffc07a 44%,
+    #ff5722 60%,
+    #ff1744 100%
+  );
+  background-size: 220% 100%;
+  background-position: 0% 50%;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  animation: fire-shimmer 7s var(--ease-glide, ease-in-out) infinite;
+}
+
+/* The light reflection drifts across the gradient rather than pulsing in
+   place, so the emphasis line feels lit from a moving source. */
+@keyframes fire-shimmer {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fire-text {
+    animation: none;
+  }
 }
 
 /* --------------------------------------------------------------------------

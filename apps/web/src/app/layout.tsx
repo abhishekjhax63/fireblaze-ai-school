@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Manrope } from "next/font/google";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import "./globals.css";
@@ -15,6 +16,18 @@ import SiteFooter from "@/components/nav/SiteFooter";
 import SiteHeader from "@/components/nav/SiteHeader";
 import UtilityDock from "@/components/nav/UtilityDock";
 import { BRAND, SITE_URL } from "@/lib/site";
+
+/**
+ * Editorial display face for the headlines. `next/font` downloads and
+ * self-hosts the WOFF2 at build time, so the browser never talks to Google and
+ * there is no layout shift — `display: swap` is handled automatically.
+ */
+const displayFont = Manrope({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-manrope",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -77,7 +90,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${GeistSans.variable} ${GeistMono.variable}`}
+      className={`${GeistSans.variable} ${GeistMono.variable} ${displayFont.variable}`}
       suppressHydrationWarning
     >
       <head>

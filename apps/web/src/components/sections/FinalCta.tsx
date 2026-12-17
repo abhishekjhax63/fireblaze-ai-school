@@ -65,10 +65,11 @@ export function FinalCta() {
           <MagneticButton
             href={BRAND.playStore}
             external
-            variant="glassSoft"
+            variant="orbital"
             size="lg"
           >
             Download Fireblaze Learn
+            <ArrowRight className="h-4 w-4" strokeWidth={1.9} />
           </MagneticButton>
         </div>
 

@@ -484,6 +484,13 @@ export const arcFragment = /* glsl */ `
   uniform vec3 uWhite;
   uniform vec3 uOrange;
   uniform vec3 uGold;
+  // The cool phase of the journey: the same network, read over the natural
+  // blue Earth, in soft cyan-white rather than the warm brand palette. uBrand
+  // is the live scroll transformation, so the routes recolour continuously
+  // with the planet instead of being swapped out for a second network.
+  uniform vec3 uCool;
+  uniform vec3 uCoolPulse;
+  uniform float uBrand;
 
   varying float vProg;
   varying float vSeed;
@@ -503,6 +510,9 @@ export const arcFragment = /* glsl */ `
     // sit well above the "just visible" threshold the surface would otherwise
     // dictate.
     float base = style < 0.5 ? 0.34 : style < 1.5 ? 0.46 : style < 2.5 ? 0.52 : 0.40;
+    // The natural blue Earth carries a slightly lighter, finer network than the
+    // final branded planet, so the geography is never buried under the routes.
+    base *= mix(0.82, 1.0, uBrand);
 
     // One pulse per route, travelling its length on a staggered loop. The
     // period is shared with the node activation flash, so a city lights up as a
@@ -535,12 +545,21 @@ export const arcFragment = /* glsl */ `
     float c = wave * dash + glow * 0.55;
     if (c < 0.002) discard;
 
-    vec3 tint = style < 0.5 ? uWhite : style < 1.5 ? uOrange : style < 2.5 ? uGold : uWhite;
-    // The golden arcs read a touch stronger, the dotted paths a touch finer.
-    float gain = style < 1.5 ? 0.92 : 1.0;
+    // The warm palette is the branded destination; the cool palette is the
+    // natural blue Earth the journey begins on. Every route style crossfades
+    // between the two as uBrand rises, so the network simply changes climate
+    // with the planet rather than being rebuilt.
+    vec3 warmTint = style < 0.5 ? uWhite : style < 1.5 ? uOrange : style < 2.5 ? uGold : uWhite;
+    float styleMix = style < 0.5 ? 0.0 : style < 1.5 ? 0.35 : style < 2.5 ? 0.18 : 0.0;
+    vec3 coolTint = mix(uCool, uCoolPulse, styleMix);
+    vec3 tint = mix(coolTint, warmTint, uBrand);
+    vec3 pulseCol = mix(uCoolPulse, uOrange, uBrand);
 
-    vec3 col = tint * base * dash + uOrange * (pulse * 0.9 + tail) * dash * gain;
-    col += vec3(1.0, 0.93, 0.82) * glow * 0.85;
+    // The golden arcs read a touch stronger, the dotted paths a touch finer.
+    float gain = mix(0.9, style < 1.5 ? 0.92 : 1.0, uBrand);
+
+    vec3 col = tint * base * dash + pulseCol * (pulse * 0.9 + tail) * dash * gain;
+    col += mix(uCoolPulse, vec3(1.0, 0.93, 0.82), uBrand) * glow * 0.85;
 
     gl_FragColor = vec4(col * gain, c * uOpacity);
   }
@@ -588,6 +607,11 @@ export const nodeFragment = /* glsl */ `
   uniform float uOpacity;
   uniform vec3 uNode;
   uniform vec3 uCore;
+  // The cool phase of the journey: luminous white-cyan cities over the natural
+  // blue Earth, crossfading to the warm brand nodes as uBrand rises.
+  uniform vec3 uNodeCool;
+  uniform vec3 uCoreCool;
+  uniform float uBrand;
 
   varying float vSeed;
   varying float vHub;
@@ -598,7 +622,10 @@ export const nodeFragment = /* glsl */ `
     float r = length(p) * 2.0;
     if (r > 1.0) discard;
 
-    float core = smoothstep(1.0, 0.0, r);
+    vec3 node = mix(uNodeCool, uNode, uBrand);
+    vec3 core = mix(uCoreCool, uCore, uBrand);
+
+    float coreMask = smoothstep(1.0, 0.0, r);
 
     // A slow ambient ring, staggered per node so the field never blinks in
     // unison — the signature of a network that is thinking rather than blinking.
@@ -615,12 +642,12 @@ export const nodeFragment = /* glsl */ `
     // a hard-edged disc.
     float hl = 1.0 + vProx * 1.5;
 
-    vec3 c = uCore * pow(core, 2.4) * hub * hl
-           + uNode * ring * 0.9 * hl
-           + mix(uCore, uNode, 0.4) * act * 0.9
-           + uNode * vProx * exp(-pow(r / 0.85, 2.0)) * 0.55;
+    vec3 c = core * pow(coreMask, 2.4) * hub * hl
+           + node * ring * 0.9 * hl
+           + mix(core, node, 0.4) * act * 0.9
+           + node * vProx * exp(-pow(r / 0.85, 2.0)) * 0.55;
 
-    float a = (core * 0.95 + ring * 0.80 + act * 0.55) * uOpacity;
+    float a = (coreMask * 0.95 + ring * 0.80 + act * 0.55) * uOpacity;
     a = clamp(a * (1.0 + vProx * 0.75), 0.0, 1.0);
     if (a < 0.004) discard;
 

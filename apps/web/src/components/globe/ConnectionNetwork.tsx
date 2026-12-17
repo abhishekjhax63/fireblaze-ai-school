@@ -108,6 +108,12 @@ const sstep = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
+/** The aircraft and trail colours at each end of the journey. */
+const PLANE_COOL = new THREE.Color("#EAF2FF");
+const PLANE_WARM = new THREE.Color("#FFF6E6");
+const TRAIL_COOL = new THREE.Color("#C9DEFF");
+const TRAIL_WARM = new THREE.Color("#FFD9A8");
+
 /**
  * The phase of one route's travelling pulse. Kept as a pure function of the
  * route index so the node flashes can be derived from the very same seed.
@@ -386,6 +392,11 @@ export default function ConnectionNetwork({ quality }: { quality: Quality }) {
           uWhite: { value: new THREE.Color("#FFF4DF") },
           uOrange: { value: new THREE.Color("#FF8A3D") },
           uGold: { value: new THREE.Color("#FFC46B") },
+          // The natural-blue-Earth reading of the same network: soft cyan-white
+          // routes that crossfade to the warm brand palette as the planet warms.
+          uCool: { value: new THREE.Color("#CFE4FF") },
+          uCoolPulse: { value: new THREE.Color("#EAF3FF") },
+          uBrand: { value: 0 },
           uPointer: { value: new THREE.Vector2(0, 0) },
           uPointerActive: { value: 0 },
           uAspect: { value: 1 },
@@ -409,6 +420,10 @@ export default function ConnectionNetwork({ quality }: { quality: Quality }) {
           uSize: { value: rank >= 2 ? 4.2 : 3.4 },
           uNode: { value: new THREE.Color("#FF6B00") },
           uCore: { value: new THREE.Color("#FFF4DF") },
+          // The cool node palette for the natural blue Earth.
+          uNodeCool: { value: new THREE.Color("#7FB6FF") },
+          uCoreCool: { value: new THREE.Color("#EDF5FF") },
+          uBrand: { value: 0 },
           uPointer: { value: new THREE.Vector2(0, 0) },
           uPointerActive: { value: 0 },
           uAspect: { value: 1 },
@@ -490,21 +505,25 @@ export default function ConnectionNetwork({ quality }: { quality: Quality }) {
   useFrame((state) => {
     const net = brand.value;
     const g = root.current;
-    if (g) g.visible = net > 0.02;
-    if (!g || !g.visible) return;
+    if (!g) return;
 
     const t = state.clock.elapsedTime;
     arcMat.uniforms.uTime.value = t;
     nodeMat.uniforms.uTime.value = t;
     nodeMat.uniforms.uPixelRatio.value = gl.getPixelRatio();
 
-    // Staged activation, all derived from the one reversible brand channel:
-    // cities appear as the surface warms, routes as it turns, aircraft once the
-    // network is complete, and the hub label last of all.
-    const cityOp = sstep(0.06, 0.42, net);
-    const routeOp = sstep(0.28, 0.68, net);
-    const planeOp = sstep(0.55, 0.95, net);
-    const labelOp = sstep(0.72, 1.0, net);
+    // The network is one persistent system that lives on both planets. It is
+    // present from the first frame on the natural blue Earth and simply changes
+    // climate as the surface warms — nothing is remounted, no aircraft restart.
+    // The blue Earth carries a slightly lighter reading (fewer, finer lines);
+    // the final branded planet runs the full network and adds the hub label.
+    const routeOp = 0.6 + 0.4 * net;
+    const cityOp = 0.85 + 0.15 * net;
+    const planeOp = 0.75 + 0.25 * net;
+    const labelOp = sstep(0.5, 0.9, net);
+
+    arcMat.uniforms.uBrand.value = net;
+    nodeMat.uniforms.uBrand.value = net;
 
     // A cursor brushing the planet lifts the geography it is actually passing
     // over — proximity, not a blanket brightness change, so the network reads
@@ -524,6 +543,11 @@ export default function ConnectionNetwork({ quality }: { quality: Quality }) {
 
     arcMat.uniforms.uOpacity.value = routeOp * 0.92;
     nodeMat.uniforms.uOpacity.value = cityOp;
+
+    // The aircraft and their trails re-tone with the same transformation: soft
+    // white over the blue Earth, warm ivory over the branded planet.
+    planeMat.color.copy(PLANE_COOL).lerp(PLANE_WARM, net);
+    trailMat.color.copy(TRAIL_COOL).lerp(TRAIL_WARM, net);
 
     const showPlanes = planes > 0 && planeOp > 0.01 && !perf.degraded;
     const planeMesh = planeRef.current;
@@ -616,7 +640,7 @@ export default function ConnectionNetwork({ quality }: { quality: Quality }) {
   const hubSt = Math.sin(hubPhi);
 
   return (
-    <group ref={root} visible={false}>
+    <group ref={root}>
       <lineSegments geometry={routeGeo} material={arcMat} frustumCulled={false} />
 
       <points geometry={nodeGeo} material={nodeMat} frustumCulled={false} />

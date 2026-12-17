@@ -4,16 +4,25 @@ import Link from "next/link";
 import { useRef, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-type Variant = "primary" | "outline" | "ghost" | "fire" | "glass" | "glassSoft";
+type Variant =
+  | "primary"
+  | "outline"
+  | "ghost"
+  | "fire"
+  | "glass"
+  | "glassSoft"
+  | "orbital"
+  | "editorial";
 type Size = "sm" | "md" | "lg";
 
 const VARIANTS: Record<Variant, string> = {
   primary:
     "sheen bg-obsidian text-porcelain border border-obsidian hover:bg-[#1c1614] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.14),0_18px_40px_-22px_rgba(16,12,11,0.7)]",
-  // Primary fire CTA — a glossy orange gradient with a reflective top edge,
-  // layered ambient shadow and a controlled diagonal light sweep on hover.
+  // Ignition — the primary fire CTA. A glossy orange gradient with a
+  // reflective top edge, a diagonal light sweep (.sheen) and a pointer-following
+  // surface highlight (.btn-surface), over a layered ambient shadow.
   fire: [
-    "sheen text-white border border-[rgba(255,255,255,0.30)]",
+    "sheen btn-surface text-white border border-[rgba(255,255,255,0.30)]",
     "bg-[linear-gradient(180deg,#ff8347_0%,#ff5a22_48%,#e0430f_100%)]",
     "shadow-[inset_0_1px_0_0_rgba(255,255,255,0.55),inset_0_-2px_5px_-1px_rgba(122,26,0,0.5),0_14px_30px_-14px_rgba(217,46,25,0.75)]",
     "hover:brightness-[1.05]",
@@ -26,6 +35,11 @@ const VARIANTS: Record<Variant, string> = {
   // Premium liquid-glass buttons — the optical stack lives in .glass-deep/.glass-soft.
   glass: "glass-deep text-[var(--env-text)] hover:text-[var(--env-accent)]",
   glassSoft: "glass-soft text-[var(--env-text)] hover:text-[var(--env-accent)]",
+  // Orbital — a premium dark surface with a warm border and an orange
+  // circular arrow badge (the trailing icon is promoted into the badge).
+  orbital: "btn-orbital btn-surface font-medium",
+  // Editorial — a quiet underlined text action for supporting links.
+  editorial: "btn-editorial h-auto gap-1.5 font-medium tracking-[-0.01em]",
 };
 
 const SIZES: Record<Size, string> = {
@@ -68,12 +82,26 @@ export function MagneticButton({
   const ref = useRef<HTMLElement | null>(null);
 
   const onMove = (e: React.PointerEvent) => {
-    if (!magnetic) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    if (window.matchMedia("(pointer: coarse)").matches) return;
     const el = ref.current;
     if (!el) return;
+    // Touch devices have no hover surface, so the pointer highlight is skipped
+    // entirely rather than being written and never shown.
+    if (window.matchMedia("(pointer: coarse)").matches) return;
+
     const r = el.getBoundingClientRect();
+    // Pointer-following surface highlight, consumed by .btn-surface and
+    // .btn-orbital so the sheen tracks the cursor instead of sitting still.
+    el.style.setProperty(
+      "--mx",
+      `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`,
+    );
+    el.style.setProperty(
+      "--my",
+      `${(((e.clientY - r.top) / r.height) * 100).toFixed(1)}%`,
+    );
+
+    if (!magnetic) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const mx = e.clientX - (r.left + r.width / 2);
     const my = e.clientY - (r.top + r.height / 2);
     el.style.transform = `translate3d(${(mx * 0.14).toFixed(2)}px, ${(my * 0.2).toFixed(2)}px, 0)`;
@@ -84,6 +112,10 @@ export function MagneticButton({
     if (el) el.style.transform = "translate3d(0,0,0)";
   };
 
+  // Orbital and Editorial carry their own bespoke trailing-icon motion, so the
+  // shared "step forward on hover" arrow rule is skipped for them.
+  const withArrowStep = variant !== "orbital" && variant !== "editorial";
+
   const classes = cn(
     "group relative inline-flex select-none items-center justify-center whitespace-nowrap rounded-full font-medium tracking-[-0.01em]",
     // Transform, shadow and the magnetic offset ride a spring so a hover and a
@@ -92,10 +124,11 @@ export function MagneticButton({
     "[transition:transform_420ms_var(--ease-spring),box-shadow_420ms_var(--ease-spring),background-color_300ms_var(--ease-cine),border-color_300ms_var(--ease-cine),color_300ms_var(--ease-cine)]",
     "active:scale-[0.96]",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--env-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
-    "[&>svg:last-child]:[transition:transform_300ms_var(--ease-spring)] group-hover:[&>svg:last-child]:translate-x-1",
+    withArrowStep &&
+      "[&>svg:last-child]:[transition:transform_300ms_var(--ease-spring)] group-hover:[&>svg:last-child]:translate-x-1",
     "will-change-transform",
-    VARIANTS[variant],
     SIZES[size],
+    VARIANTS[variant],
     disabled && "pointer-events-none opacity-50",
     className,
   );

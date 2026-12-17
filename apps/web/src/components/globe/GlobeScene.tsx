@@ -281,9 +281,11 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
           <CloudShell ref={cloudRef} material={cloudMat} seg={seg} />
         )}
 
-        {/* The geographical connection network. It shares the globe group's
-            transform, so it rotates with the planet and is depth-tested against
-            the surface; it fades in on the same brand value as the recolour. */}
+        {/* The geographical connection network. One persistent system that
+            spans the whole journey: it is already alive on the natural blue
+            Earth in soft cyan-white and crossfades to the warm brand palette as
+            the planet recolours. It shares the globe group's transform, so it
+            rotates with the planet and is depth-tested against the surface. */}
         <ConnectionNetwork quality={quality} />
       </group>
 

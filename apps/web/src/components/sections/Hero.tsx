@@ -1,6 +1,5 @@
 import type { CSSProperties } from "react";
-import Link from "next/link";
-import { ArrowDown, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { MagneticButton } from "@/components/ui/MagneticButton";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 import { BRAND } from "@/lib/brand";
@@ -76,18 +75,14 @@ export function Hero() {
               <ArrowRight className="h-4 w-4" strokeWidth={1.9} />
             </MagneticButton>
 
-            <Link
+            <MagneticButton
               href="/fireblaze-learn"
-              className="group inline-flex items-center gap-2 text-[13px] font-medium uppercase tracking-[0.16em] text-[var(--env-text)]"
+              variant="editorial"
+              className="uppercase tracking-[0.16em]"
             >
-              <span className="border-b border-[color-mix(in_oklab,var(--env-text)_45%,transparent)] pb-1 transition-colors duration-300 group-hover:border-[var(--env-text)]">
-                Discover Fireblaze Learn
-              </span>
-              <ArrowDown
-                className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-y-0.5"
-                strokeWidth={1.9}
-              />
-            </Link>
+              Discover Fireblaze Learn
+              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.9} />
+            </MagneticButton>
           </div>
         </div>
       </div>
