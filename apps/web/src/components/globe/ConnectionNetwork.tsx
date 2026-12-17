@@ -108,6 +108,28 @@ const sstep = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
+/**
+ * The phase of one route's travelling pulse. Kept as a pure function of the
+ * route index so the node flashes can be derived from the very same seed.
+ */
+const routeSeed = (ri: number) => (ri * 0.618 + 0.11) % 1;
+
+/**
+ * A city's activation seed, taken from the first route that touches it.
+ *
+ * A route's pulse leaves its origin and reaches its destination on the same
+ * wrap instant, so seeding a node from an incident route makes that city light
+ * up exactly as a signal arrives — the arrival §05 describes, rather than the
+ * two unrelated timers that only looked coincidental.
+ */
+function nodeSeed(cityIndex: number) {
+  for (let ri = 0; ri < ROUTES.length; ri++) {
+    const [a, b] = ROUTES[ri];
+    if (a === cityIndex || b === cityIndex) return routeSeed(ri);
+  }
+  return (cityIndex * 0.137 + 0.05) % 1;
+}
+
 /* ------------------------------------------------------------- route mesh */
 
 function buildRoutes() {
@@ -122,7 +144,7 @@ function buildRoutes() {
     const b = CITIES[j];
     const pts = greatCirclePath(a.lat, a.lon, b.lat, b.lon, ARC_SEGMENTS);
     const n = ARC_SEGMENTS;
-    const rs = (ri * 0.618 + 0.11) % 1;
+    const rs = routeSeed(ri);
 
     // Dash density follows the route's measured arc length rather than a fixed
     // count, so a short hop and a transcontinental leg both read as the same
@@ -201,7 +223,7 @@ function buildNodes() {
       r * Math.cos(phi),
       r * st * Math.sin(theta),
     );
-    seed.push((i * 0.137 + 0.05) % 1);
+    seed.push(nodeSeed(i));
     hub.push(i === HUB ? 1 : 0);
   });
 
@@ -364,6 +386,9 @@ export default function ConnectionNetwork({ quality }: { quality: Quality }) {
           uWhite: { value: new THREE.Color("#FFF4DF") },
           uOrange: { value: new THREE.Color("#FF8A3D") },
           uGold: { value: new THREE.Color("#FFC46B") },
+          uPointer: { value: new THREE.Vector2(0, 0) },
+          uPointerActive: { value: 0 },
+          uAspect: { value: 1 },
         },
         transparent: true,
         blending: THREE.AdditiveBlending,
@@ -384,6 +409,9 @@ export default function ConnectionNetwork({ quality }: { quality: Quality }) {
           uSize: { value: rank >= 2 ? 4.2 : 3.4 },
           uNode: { value: new THREE.Color("#FF6B00") },
           uCore: { value: new THREE.Color("#FFF4DF") },
+          uPointer: { value: new THREE.Vector2(0, 0) },
+          uPointerActive: { value: 0 },
+          uAspect: { value: 1 },
         },
         transparent: true,
         blending: THREE.AdditiveBlending,
@@ -478,10 +506,23 @@ export default function ConnectionNetwork({ quality }: { quality: Quality }) {
     const planeOp = sstep(0.55, 0.95, net);
     const labelOp = sstep(0.72, 1.0, net);
 
-    // A cursor brushing the planet lifts the network very slightly — the same
-    // gesture that lights the limb, applied to the connections.
-    const hover = 1 + Math.min(0.35, pointer.speed * 0.35);
-    arcMat.uniforms.uOpacity.value = routeOp * 0.92 * hover;
+    // A cursor brushing the planet lifts the geography it is actually passing
+    // over — proximity, not a blanket brightness change, so the network reads
+    // as responsive rather than merely louder while the mouse is moving. The
+    // activation decays with the pointer's energy, so the highlight releases
+    // when the cursor comes to rest.
+    const aspect = state.size.width / Math.max(1, state.size.height);
+    const active = Math.min(1, pointer.speed * 4);
+
+    arcMat.uniforms.uPointerActive.value = active;
+    arcMat.uniforms.uAspect.value = aspect;
+    (arcMat.uniforms.uPointer.value as THREE.Vector2).set(pointer.x, pointer.y);
+
+    nodeMat.uniforms.uPointerActive.value = active;
+    nodeMat.uniforms.uAspect.value = aspect;
+    (nodeMat.uniforms.uPointer.value as THREE.Vector2).set(pointer.x, pointer.y);
+
+    arcMat.uniforms.uOpacity.value = routeOp * 0.92;
     nodeMat.uniforms.uOpacity.value = cityOp;
 
     const showPlanes = planes > 0 && planeOp > 0.01 && !perf.degraded;

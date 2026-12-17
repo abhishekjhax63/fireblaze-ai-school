@@ -443,17 +443,38 @@ export const arcVertex = /* glsl */ `
   attribute float aStyle;
   attribute float aDash;
 
+  // The live cursor, in normalized device coordinates. uPointerActive falls
+  // back to zero when the pointer rests, so the highlight fades on its own
+  // rather than freezing wherever the cursor was abandoned.
+  uniform vec2 uPointer;
+  uniform float uPointerActive;
+  uniform float uAspect;
+
   varying float vProg;
   varying float vSeed;
   varying float vStyle;
   varying float vDash;
+  varying float vProx;
 
   void main() {
     vProg = aProg;
     vSeed = aSeed;
     vStyle = aStyle;
     vDash = aDash;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+
+    vec4 clip = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    gl_Position = clip;
+
+    // Screen-space distance to the cursor, corrected for the viewport's aspect
+    // so the falloff is a circle on screen rather than an ellipse. Vertices
+    // behind the camera are excluded outright — their projected position is
+    // mirrored and would otherwise light up the wrong hemisphere.
+    vec2 ndc = clip.xy / max(1e-4, clip.w);
+    vec2 q = vec2((ndc.x - uPointer.x) * uAspect, ndc.y - uPointer.y);
+    vProx =
+      exp(-pow(length(q) / 0.62, 2.0)) *
+      uPointerActive *
+      step(0.0, clip.w);
   }
 `;
 
@@ -468,6 +489,7 @@ export const arcFragment = /* glsl */ `
   varying float vSeed;
   varying float vStyle;
   varying float vDash;
+  varying float vProx;
 
   void main() {
     if (uOpacity < 0.002) discard;
@@ -506,7 +528,11 @@ export const arcFragment = /* glsl */ `
       dash = step(0.34, fract(vProg * vDash - uTime * 0.26));
     }
 
-    float c = wave * dash;
+    // Only the connections the cursor is actually passing over lift, and they
+    // lift toward warm white rather than simply getting brighter.
+    float glow = vProx * dash;
+
+    float c = wave * dash + glow * 0.55;
     if (c < 0.002) discard;
 
     vec3 tint = style < 0.5 ? uWhite : style < 1.5 ? uOrange : style < 2.5 ? uGold : uWhite;
@@ -514,6 +540,8 @@ export const arcFragment = /* glsl */ `
     float gain = style < 1.5 ? 0.92 : 1.0;
 
     vec3 col = tint * base * dash + uOrange * (pulse * 0.9 + tail) * dash * gain;
+    col += vec3(1.0, 0.93, 0.82) * glow * 0.85;
+
     gl_FragColor = vec4(col * gain, c * uOpacity);
   }
 `;
@@ -523,18 +551,35 @@ export const nodeVertex = /* glsl */ `
   attribute float aHub;
   uniform float uPixelRatio;
   uniform float uSize;
+  uniform vec2 uPointer;
+  uniform float uPointerActive;
+  uniform float uAspect;
 
   varying float vSeed;
   varying float vHub;
+  varying float vProx;
 
   void main() {
     vSeed = aSeed;
     vHub = aHub;
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    gl_Position = projectionMatrix * mv;
+    vec4 clip = projectionMatrix * mv;
+    gl_Position = clip;
+
+    // Evaluated per node rather than per fragment: a point sprite shares one
+    // position, so its proximity is a single value, not a gradient.
+    vec2 ndc = clip.xy / max(1e-4, clip.w);
+    vec2 q = vec2((ndc.x - uPointer.x) * uAspect, ndc.y - uPointer.y);
+    vProx =
+      exp(-pow(length(q) / 0.5, 2.0)) *
+      uPointerActive *
+      step(0.0, clip.w);
+
     // Mild distance attenuation so nodes stay small but legible, and the hub
     // sits a little larger than the cities it connects.
-    gl_PointSize = uSize * (1.0 + vHub * 0.85) * uPixelRatio * (2.6 / max(0.6, -mv.z));
+    gl_PointSize =
+      uSize * (1.0 + vHub * 0.85) * (1.0 + vProx * 0.5) * uPixelRatio *
+      (2.6 / max(0.6, -mv.z));
   }
 `;
 
@@ -546,6 +591,7 @@ export const nodeFragment = /* glsl */ `
 
   varying float vSeed;
   varying float vHub;
+  varying float vProx;
 
   void main() {
     vec2 p = gl_PointCoord - vec2(0.5);
@@ -565,11 +611,17 @@ export const nodeFragment = /* glsl */ `
     float act = exp(-pow((at - 0.02) / 0.05, 2.0));
 
     float hub = 1.0 + vHub * 0.9;
+    // A city the cursor is near wakes up: brighter core, and a halo rather than
+    // a hard-edged disc.
+    float hl = 1.0 + vProx * 1.5;
 
-    vec3 c = uCore * pow(core, 2.4) * hub
-           + uNode * ring * 0.9
-           + mix(uCore, uNode, 0.4) * act * 0.9;
+    vec3 c = uCore * pow(core, 2.4) * hub * hl
+           + uNode * ring * 0.9 * hl
+           + mix(uCore, uNode, 0.4) * act * 0.9
+           + uNode * vProx * exp(-pow(r / 0.85, 2.0)) * 0.55;
+
     float a = (core * 0.95 + ring * 0.80 + act * 0.55) * uOpacity;
+    a = clamp(a * (1.0 + vProx * 0.75), 0.0, 1.0);
     if (a < 0.004) discard;
 
     gl_FragColor = vec4(c, a);
