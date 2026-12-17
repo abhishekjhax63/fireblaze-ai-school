@@ -118,7 +118,11 @@ export function Hero() {
         <div className="pointer-events-none flex flex-col items-center gap-3">
           <span className="label !text-[9px] !tracking-[0.42em]">Scroll</span>
           <span className="relative h-12 w-px overflow-hidden bg-[var(--env-line)]">
-            <span className="fb-scroll-pip absolute left-1/2 h-4 w-[2px] -translate-x-1/2 rounded-full bg-[var(--env-accent)]" />
+            {/* Centred with a half-pixel margin, not `-translate-x-1/2`: the
+                pip's own animation owns `transform`, and since Tailwind v4
+                compiles `translate-*` to the standalone `translate` property
+                the two would compose and shift the pip off the track. */}
+            <span className="fb-scroll-pip absolute left-1/2 -ml-px h-4 w-[2px] rounded-full bg-[var(--env-accent)]" />
           </span>
         </div>
         <span className="label pb-1 !text-[9px]">

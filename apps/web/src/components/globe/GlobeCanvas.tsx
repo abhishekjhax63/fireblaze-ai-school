@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
-import { brand, detectQuality, qualityRank } from "@/lib/scene-store";
+import { brand, detectQuality, isCoarsePointer, qualityRank } from "@/lib/scene-store";
 import GlobeScene from "./GlobeScene";
 
 /** Pixel-ratio ceiling per capability tier — the costliest single knob. */
@@ -13,6 +13,21 @@ const DPR: Record<number, [number, number]> = {
   1: [1, 1.25],
   0: [1, 1],
 };
+
+/**
+ * The ceiling a touch-first device starts at, whatever tier it was placed in.
+ *
+ * A phone GPU is fill-rate bound, and the planet is a full-viewport,
+ * multi-layer shader — surface, cloud deck, atmosphere, star field and network
+ * — so the pixel ratio multiplies the single most expensive thing on screen.
+ * The runtime governor can only react *after* it has measured a second or two
+ * of dropped frames, which is exactly the window the visitor experiences as
+ * stutter; starting below the desktop ceiling is what makes the first seconds
+ * smooth instead of merely recovering later. The Earth is a soft, atmospheric
+ * focal point, so a small density reduction is all but invisible here, while
+ * the fill it saves is what buys the steady frame rate.
+ */
+const COARSE_DPR_CEIL = 1.25;
 
 /**
  * The single WebGL canvas for the whole site.
@@ -27,6 +42,7 @@ const DPR: Record<number, [number, number]> = {
  */
 export default function GlobeCanvas() {
   const [quality] = useState(detectQuality);
+  const [coarse] = useState(isCoarsePointer);
   const [active, setActive] = useState(true);
 
   useEffect(() => {
@@ -36,10 +52,12 @@ export default function GlobeCanvas() {
     return () => document.removeEventListener("visibilitychange", onVisibility);
   }, []);
 
+  const [minDpr, maxDpr] = DPR[qualityRank(quality)];
+
   return (
     <div className="pointer-events-none fixed inset-0 z-[1]" aria-hidden>
       <Canvas
-        dpr={DPR[qualityRank(quality)]}
+        dpr={[minDpr, coarse ? Math.min(maxDpr, COARSE_DPR_CEIL) : maxDpr]}
         frameloop={active ? "always" : "never"}
         gl={{
           antialias: true,
@@ -49,7 +67,7 @@ export default function GlobeCanvas() {
         camera={{ position: [3.2, 0.5, -2.3], fov: 34, near: 0.05, far: 200 }}
       >
         <Suspense fallback={null}>
-          <GlobeScene quality={quality} />
+          <GlobeScene quality={quality} coarse={coarse} />
         </Suspense>
       </Canvas>
 

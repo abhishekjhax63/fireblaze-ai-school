@@ -63,7 +63,13 @@ const BRAND = {
  * thin blue scattering rim, the star field fades in as the exposure drops, and
  * a controlled flare appears only when the sun is actually in frame.
  */
-export default function GlobeScene({ quality }: { quality: Quality }) {
+export default function GlobeScene({
+  quality,
+  coarse,
+}: {
+  quality: Quality;
+  coarse: boolean;
+}) {
   const [tex, setTex] = useState<GlobeTextures | null>(null);
   const globe = useRef<THREE.Group>(null);
   const cloudRef = useRef<THREE.Mesh>(null);
@@ -266,7 +272,7 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
     <>
       <StarField quality={quality} />
 
-      <PerfGovernor />
+      <PerfGovernor coarse={coarse} />
 
       <Rig group={globe} />
 
@@ -312,9 +318,16 @@ export default function GlobeScene({ quality }: { quality: Quality }) {
  * It only ever degrades — a device that has struggled is never asked to climb
  * back up — so the experience cannot oscillate between two levels.
  */
-function PerfGovernor() {
+function PerfGovernor({ coarse }: { coarse: boolean }) {
   const { setDpr, viewport } = useThree();
   const win = useRef({ frames: 0, elapsed: 0 });
+
+  // On touch hardware the bar is higher on purpose. A phone holding a steady
+  // 50 FPS is already visibly less fluid than the same page at 60, and the one
+  // lever that buys the difference costs nothing anyone can see — so the
+  // governor intervenes there before the visitor would have described the page
+  // as "laggy", rather than only after it has collapsed well below 46.
+  const threshold = coarse ? 54 : 46;
 
   useFrame((_, delta) => {
     const w = win.current;
@@ -328,7 +341,7 @@ function PerfGovernor() {
     w.frames = 0;
     w.elapsed = 0;
 
-    if (!perf.degraded && perf.fps < 46) {
+    if (!perf.degraded && perf.fps < threshold) {
       perf.degraded = true;
       setDpr(Math.max(1, Math.min(1.25, viewport.dpr * 0.75)));
     }

@@ -1,7 +1,13 @@
 "use client";
 
 import { useEffect } from "react";
-import { detectQuality, pointer, sceneStore, scroll } from "@/lib/scene-store";
+import {
+  detectQuality,
+  isCoarsePointer,
+  pointer,
+  sceneStore,
+  scroll,
+} from "@/lib/scene-store";
 
 /**
  * Single engine mounted once in the root layout. It is responsible for every
@@ -38,7 +44,17 @@ export default function ScrollEngine() {
       lastT = now;
     };
 
-    /* ---------------------------------------------------------- pointer */
+    /* ---------------------------------------------------------- pointer
+       The pointer channel feeds exactly two things, both of them desktop
+       affordances: the optical reflection that sweeps the planet's limb, and
+       the few tenths of a degree of camera parallax it adds. A finger cannot
+       drive either. What a finger *does* do is fire `pointermove` for every
+       pixel of every scroll gesture, and each of those events currently costs a
+       layout read, a normalisation and an object write — hundreds of times per
+       swipe, competing with the scroll itself for the main thread. So on
+       touch-first hardware the channel is left at rest: no listener is
+       registered, and the globe reads a pointer that is simply parked. */
+    const coarse = isCoarsePointer();
     let pointerAt = performance.now();
     const onPointerMove = (e: PointerEvent) => {
       const now = performance.now();
@@ -80,8 +96,11 @@ export default function ScrollEngine() {
       setMoving(Math.abs(scroll.velocity) > 0.02);
       // Pointer energy settles a little faster than the scroll, so the limb
       // reflection reads as an immediate response rather than a lingering glow.
-      pointer.speed *= Math.pow(0.0004, dt / 1000);
-      if (pointer.speed < 0.001) pointer.speed = 0;
+      // Nothing is ever written on touch, so nothing has to decay there.
+      if (!coarse) {
+        pointer.speed *= Math.pow(0.0004, dt / 1000);
+        if (pointer.speed < 0.001) pointer.speed = 0;
+      }
       // Refresh the cached spans roughly twice a second so the camera stays
       // locked to the sections as their measured heights settle.
       if (++frames % 30 === 0) measureSpans();
@@ -168,8 +187,10 @@ export default function ScrollEngine() {
     mo.observe(document.body, { childList: true, subtree: true });
 
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("pointermove", onPointerMove, { passive: true });
-    window.addEventListener("pointerdown", onPointerMove, { passive: true });
+    if (!coarse) {
+      window.addEventListener("pointermove", onPointerMove, { passive: true });
+      window.addEventListener("pointerdown", onPointerMove, { passive: true });
+    }
     window.addEventListener("resize", rescan);
 
     onScroll();

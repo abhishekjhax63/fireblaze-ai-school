@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { sampleEnvironment } from "@/lib/environment";
-import { scroll } from "@/lib/scene-store";
+import { isCoarsePointer, scroll } from "@/lib/scene-store";
 
 /**
  * The scroll-controlled cinematic environment.
@@ -20,15 +20,25 @@ import { scroll } from "@/lib/scene-store";
 export default function Environment() {
   useEffect(() => {
     const root = document.documentElement;
+    // Writing a token onto <html> invalidates style for the entire document, so
+    // on touch hardware the update is rationed rather than run every frame: the
+    // sky still tracks the scroll, at a cadence a phone holds without dropping
+    // frames. The larger step is imperceptible on a gradient this soft.
+    const coarse = isCoarsePointer();
+    const STEP = coarse ? 0.003 : 0.0004;
+    const MIN_MS = coarse ? 80 : 0;
     let raf = 0;
     let last = -1;
+    let lastWrite = 0;
 
-    const tick = () => {
+    const tick = (now: number) => {
       const p = scroll.progress;
       // Only rewrite the variables when the journey has actually advanced —
       // setting them touches style for the entire document.
-      if (last < 0 || Math.abs(p - last) > 0.0004) {
+      const due = now - lastWrite >= MIN_MS;
+      if (due && (last < 0 || Math.abs(p - last) > STEP)) {
         last = p;
+        lastWrite = now;
         const { vars } = sampleEnvironment(p);
         for (const key in vars) root.style.setProperty(key, vars[key]);
       }
@@ -38,7 +48,12 @@ export default function Environment() {
 
     /* Pointer-reactive surface lighting for the liquid glass: the specular
        origin (--mx/--my) and the normalised offset (--mxn/--myn) that the 3D
-       card tilt is computed from, so no surface needs its own listener. */
+       card tilt is computed from, so no surface needs its own listener.
+
+       It is a hover effect — every rule that consumes it is either `:hover` or
+       `(hover: hover)` scoped — so on touch-first hardware it can never produce
+       a visible result, and the listener is not attached at all rather than
+       doing a layout read per touch point for nothing. */
     let current: HTMLElement | null = null;
 
     const onMove = (event: PointerEvent) => {
@@ -65,7 +80,7 @@ export default function Environment() {
       el.style.setProperty("--mxn", (x * 2 - 1).toFixed(3));
       el.style.setProperty("--myn", (y * 2 - 1).toFixed(3));
     };
-    document.addEventListener("pointermove", onMove, { passive: true });
+    if (!coarse) document.addEventListener("pointermove", onMove, { passive: true });
 
     return () => {
       cancelAnimationFrame(raf);

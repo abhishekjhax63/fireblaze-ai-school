@@ -156,6 +156,19 @@ export function supportsWebGL(): boolean {
 }
 
 /**
+ * True on touch-first devices.
+ *
+ * `(pointer: coarse)` describes the *primary* pointing device, so a phone or
+ * tablet answers true even in landscape, while a desktop with a touchscreen
+ * answers false. Read on mount rather than per frame — a media query probe in
+ * a render loop is itself a cost.
+ */
+export function isCoarsePointer(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia("(pointer: coarse)").matches;
+}
+
+/**
  * Pick a graphics tier from a capability score, not from screen size.
  *
  * Logical cores, reported device memory, pixel density and pointer type are
