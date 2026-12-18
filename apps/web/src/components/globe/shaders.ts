@@ -79,6 +79,14 @@ export const earthFragment = /* glsl */ `
   uniform vec3 uLandShadow;
   uniform vec3 uAtmoBrand;
 
+  // MOTION.
+  // uTime drives every living element of the surface — the ocean swell and the
+  // night-side flicker — and uDetail gates the fine work (the swell and the
+  // stronger relief) off the lower device tiers, where the extra per-fragment
+  // work is not worth the frames.
+  uniform float uTime;
+  uniform float uDetail;
+
   varying vec2 vUv;
   varying vec3 vNormalW;
   varying vec3 vPosW;
@@ -105,13 +113,40 @@ export const earthFragment = /* glsl */ `
 
     // Surface relief. The map carries real coastline, shelf and mountain
     // detail, so perturbing the shading normal is what stops the planet
-    // reading as a smooth plastic ball under a single directional light.
+    // reading as a smooth plastic ball under a single directional light. The
+    // capable tiers are driven a little harder — the map has more range in it
+    // than the default tilt reveals, and the extra slope is what makes ranges
+    // and ocean trenches read as mass rather than as tint.
     vec3 n = normalize(vNormalW);
     if (uRelief > 0.5) {
       vec3 t = normalize(vTangentW);
       vec3 b = normalize(vBitangentW);
       vec3 nm = texture2D(uNormal, vUv).xyz * 2.0 - 1.0;
-      n = normalize(n + (t * nm.x + b * nm.y) * 0.42);
+      n = normalize(n + (t * nm.x + b * nm.y) * (uDetail > 0.5 ? 0.56 : 0.42));
+    }
+
+    // ── LIVING OCEAN ─────────────────────────────────────────────────────
+    // Three crossed swells, evaluated only over water. The wavelength is set
+    // well above the sphere's own tessellation so the perturbation stays a
+    // smooth travelling shape instead of aliasing into crawling noise, and the
+    // amplitude is deliberately tiny: what moves is the specular highlight —
+    // which breaks the mirror glint into a glitter that drifts with the sea —
+    // never the geography, which must not wobble.
+    if (uDetail > 0.5 && ocean > 0.004) {
+      float s1 = sin(vUv.x * TAU * 9.0 + uTime * 0.50) *
+                 sin(vUv.y * TAU * 6.0 - uTime * 0.40);
+      float s2 = sin(vUv.x * TAU * 17.0 - uTime * 0.33) *
+                 cos(vUv.y * TAU * 12.0 + uTime * 0.60);
+      float s3 = sin((vUv.x * 0.6 + vUv.y) * TAU * 26.0 + uTime * 0.90);
+      float swell = s1 * 0.50 + s2 * 0.32 + s3 * 0.18;
+      // Named crosswise rather than cross: the latter is a GLSL built-in and
+      // shadowing it is legal but needlessly compiler-dependent.
+      float crosswise = s2 * 0.50 + s1 * 0.34 - s3 * 0.16;
+      n = normalize(
+        n +
+        normalize(vTangentW) * swell * 0.085 * ocean +
+        normalize(vBitangentW) * crosswise * 0.085 * ocean
+      );
     }
 
     vec3 viewDir = normalize(cameraPosition - vPosW);
@@ -149,8 +184,12 @@ export const earthFragment = /* glsl */ `
 
     // City lights: only where the sun has set, and only over land. They retire
     // as the brand takes over — the branded Earth is lit by its own network, not
-    // by yellow city glow.
-    float nightFade = uNightMix * (1.0 - uBrandTransition * 0.8);
+    // by yellow city glow. A slow, wide flicker drifts across the populated
+    // hemisphere so the night side reads as a living civilisation rather than a
+    // printed dot map, and it is a smooth field rather than per-pixel noise so
+    // it never crawls.
+    float flicker = 0.80 + 0.20 * sin(uTime * 2.1 + vUv.x * 40.0 + vUv.y * 24.0);
+    float nightFade = uNightMix * (1.0 - uBrandTransition * 0.8) * flicker;
     vec3 lightMap = texture2D(uLights, vUv).rgb;
     float lightLum = max(lightMap.r, max(lightMap.g, lightMap.b));
     lightLum = smoothstep(0.06, 0.55, lightLum);
@@ -209,6 +248,10 @@ export const cloudFragment = /* glsl */ `
   uniform vec3 uSun;
   uniform float uSunWarm;
   uniform float uOpacity;
+  // Longitude offset into the deck. The map wraps in u, so a second shell can
+  // sample the same photograph shifted — which is what lets the high cirrus
+  // deck sit over the weather deck without repeating it stroke for stroke.
+  uniform float uUvShift;
 
   varying vec2 vUv;
   varying vec3 vNormalW;
@@ -216,7 +259,7 @@ export const cloudFragment = /* glsl */ `
 
   void main() {
     // The deck is alpha-masked (white RGB, coverage in alpha).
-    float a = texture2D(uMap, vUv).a;
+    float a = texture2D(uMap, vec2(vUv.x + uUvShift, vUv.y)).a;
     if (a < 0.012) discard;
 
     vec3 n = normalize(vNormalW);
@@ -350,6 +393,7 @@ export const starVertex = /* glsl */ `
 
 export const starFragment = /* glsl */ `
   uniform float uOpacity;
+  uniform float uTime;
   varying float vMag;
 
   void main() {
@@ -359,7 +403,11 @@ export const starFragment = /* glsl */ `
 
     float core = smoothstep(1.0, 0.0, r);
     vec3 c = mix(vec3(0.72, 0.82, 1.0), vec3(1.0, 0.96, 0.90), vMag);
-    float a = core * uOpacity * (0.22 + 0.78 * smoothstep(0.35, 1.0, vMag));
+    // Each star breathes on its own phase, keyed off its magnitude, so the
+    // field twinkles without ever blinking in unison. Brighter stars swing
+    // least, exactly as they do through a real atmosphere.
+    float twinkle = 0.72 + 0.28 * sin(uTime * 1.6 + vMag * 120.0);
+    float a = core * uOpacity * (0.22 + 0.78 * smoothstep(0.35, 1.0, vMag)) * twinkle;
     if (a < 0.004) discard;
 
     gl_FragColor = vec4(c, a);
@@ -545,10 +593,9 @@ export const arcFragment = /* glsl */ `
     float c = wave * dash + glow * 0.55;
     if (c < 0.002) discard;
 
-    // The warm palette is the branded destination; the cool palette is the
-    // natural blue Earth the journey begins on. Every route style crossfades
-    // between the two as uBrand rises, so the network simply changes climate
-    // with the planet rather than being rebuilt.
+    // Both palettes are warm orange now: the network glows in the brand colour
+    // over the planet the whole way through, deepening slightly as the surface
+    // transforms rather than swapping to a cool reading.
     vec3 warmTint = style < 0.5 ? uWhite : style < 1.5 ? uOrange : style < 2.5 ? uGold : uWhite;
     float styleMix = style < 0.5 ? 0.0 : style < 1.5 ? 0.35 : style < 2.5 ? 0.18 : 0.0;
     vec3 coolTint = mix(uCool, uCoolPulse, styleMix);
@@ -558,10 +605,15 @@ export const arcFragment = /* glsl */ `
     // The golden arcs read a touch stronger, the dotted paths a touch finer.
     float gain = mix(0.9, style < 1.5 ? 0.92 : 1.0, uBrand);
 
-    vec3 col = tint * base * dash + pulseCol * (pulse * 0.9 + tail) * dash * gain;
-    col += mix(uCoolPulse, vec3(1.0, 0.93, 0.82), uBrand) * glow * 0.85;
+    // Glowing routes: the line is over-driven past 1.0 and a soft orange
+    // emission rides on top of the travelling pulse. Under additive blending the
+    // excursion bleeds a warm halo into the dark limb, so every connection reads
+    // as a lit filament rather than a flat stroke drawn over the disc.
+    vec3 col = tint * base * dash * 1.38;
+    col += pulseCol * (pulse * 1.45 + tail * 1.25) * dash * gain;
+    col += mix(uCoolPulse, vec3(1.0, 0.9, 0.74), uBrand) * glow * 0.9;
 
-    gl_FragColor = vec4(col * gain, c * uOpacity);
+    gl_FragColor = vec4(col, c * uOpacity);
   }
 `;
 

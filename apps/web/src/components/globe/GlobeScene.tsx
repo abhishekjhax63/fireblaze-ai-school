@@ -73,6 +73,7 @@ export default function GlobeScene({
   const [tex, setTex] = useState<GlobeTextures | null>(null);
   const globe = useRef<THREE.Group>(null);
   const cloudRef = useRef<THREE.Mesh>(null);
+  const cirrusRef = useRef<THREE.Mesh>(null);
   const sunRef = useRef(new THREE.Vector3(1, 0.28, -0.5));
   const flareRef = useRef(0);
 
@@ -121,6 +122,10 @@ export default function GlobeScene({
           uLand: { value: BRAND.land },
           uLandShadow: { value: BRAND.landShadow },
           uAtmoBrand: { value: BRAND.atmo },
+          // Motion: the shared clock for the ocean swell and the night flicker,
+          // and the tier gate for the fine work.
+          uTime: { value: 0 },
+          uDetail: { value: fullSurface ? 1 : 0 },
         },
       }),
     [quality],
@@ -136,11 +141,35 @@ export default function GlobeScene({
           uSun: { value: sunRef.current.clone() },
           uSunWarm: { value: 0.18 },
           uOpacity: { value: withClouds ? 0.46 : 0.0 },
+          uUvShift: { value: 0 },
         },
         transparent: true,
         depthWrite: false,
       }),
     [quality, fullSurface, withClouds],
+  );
+
+  // The high cirrus deck. A second, thinner shell a little further out that
+  // turns the other way and samples the same photograph from a different
+  // longitude, so the sky reads as two atmospheres at two altitudes instead of
+  // one painted layer — real parallax over the weather deck, at the cost of a
+  // single extra transparent pass, and only on the capable tiers.
+  const cirrusMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: earthVertex,
+        fragmentShader: cloudFragment,
+        uniforms: {
+          uMap: { value: null },
+          uSun: { value: sunRef.current.clone() },
+          uSunWarm: { value: 0.18 },
+          uOpacity: { value: rank >= 3 ? 0.3 : 0.0 },
+          uUvShift: { value: 0.37 },
+        },
+        transparent: true,
+        depthWrite: false,
+      }),
+    [quality, rank],
   );
 
   const atmoMat = useMemo(
@@ -178,7 +207,9 @@ export default function GlobeScene({
     earthMat.needsUpdate = true;
     cloudMat.uniforms.uMap.value = tex.clouds;
     cloudMat.needsUpdate = true;
-  }, [tex, earthMat, cloudMat]);
+    cirrusMat.uniforms.uMap.value = tex.clouds;
+    cirrusMat.needsUpdate = true;
+  }, [tex, earthMat, cloudMat, cirrusMat]);
 
   useFrame((state) => {
     const p = clamp01(scroll.progress);
@@ -228,6 +259,8 @@ export default function GlobeScene({
 
     (cloudMat.uniforms.uSun.value as THREE.Vector3).copy(sun);
     cloudMat.uniforms.uSunWarm.value = e.warm;
+    (cirrusMat.uniforms.uSun.value as THREE.Vector3).copy(sun);
+    cirrusMat.uniforms.uSunWarm.value = e.warm;
 
     (atmoMat.uniforms.uSun.value as THREE.Vector3).copy(sun);
     atmoMat.uniforms.uSunWarm.value = e.warm;
@@ -264,6 +297,13 @@ export default function GlobeScene({
     const cloudRot = state.clock.elapsedTime * 0.014;
     if (cloudRef.current) cloudRef.current.rotation.y = cloudRot;
     earthMat.uniforms.uCloudRot.value = cloudRot;
+
+    // The cirrus rides above it and turns the other way, so the two decks slide
+    // past one another and the sky gains a second, slower depth.
+    if (cirrusRef.current) cirrusRef.current.rotation.y = -state.clock.elapsedTime * 0.008;
+
+    // The surface's own clock — the ocean swell and the night flicker.
+    earthMat.uniforms.uTime.value = state.clock.elapsedTime;
   });
 
   if (!tex) return null;
@@ -286,6 +326,9 @@ export default function GlobeScene({
         {withClouds && (
           <CloudShell ref={cloudRef} material={cloudMat} seg={seg} />
         )}
+
+        {/* The cirrus deck, a little further out and turning the other way. */}
+        {rank >= 3 && <CloudShell ref={cirrusRef} material={cirrusMat} seg={seg} scale={1.019} />}
 
         {/* The geographical connection network. One persistent system that
             spans the whole journey: it is already alive on the natural blue
@@ -355,12 +398,14 @@ const CloudShell = ({
   material,
   seg,
   ref,
+  scale = 1.008,
 }: {
   material: THREE.ShaderMaterial;
   seg: number;
   ref: React.RefObject<THREE.Mesh | null>;
+  scale?: number;
 }) => (
-  <mesh ref={ref} scale={1.008} material={material}>
+  <mesh ref={ref} scale={scale} material={material}>
     <sphereGeometry args={[GLOBE_RADIUS, seg, seg]} />
   </mesh>
 );
@@ -387,6 +432,7 @@ function StarField({ quality }: { quality: Quality }) {
           uPixelRatio: { value: 1 },
           uSize: { value: rank >= 3 ? 3.0 : rank === 2 ? 2.7 : 2.4 },
           uOpacity: { value: 0 },
+          uTime: { value: 0 },
         },
         transparent: true,
         depthWrite: false,
@@ -419,8 +465,9 @@ function StarField({ quality }: { quality: Quality }) {
 
   useEffect(() => () => geo.dispose(), [geo]);
 
-  useFrame(() => {
+  useFrame((state) => {
     mat.uniforms.uPixelRatio.value = gl.getPixelRatio();
+    mat.uniforms.uTime.value = state.clock.elapsedTime;
     const f = sceneFraction(scroll.spans, scroll.y + size.height * 0.5);
     mat.uniforms.uOpacity.value = sampleEarth(
       scroll.spans.length >= 2 ? f / (SCENES.length - 1) : scroll.progress,

@@ -490,6 +490,259 @@ html.lenis body {
 }
 
 /* --------------------------------------------------------------------------
+   Brand lockup — the mark and the wordmark.
+   The tile is not a flat orange square: it carries the same molten gradient
+   the rest of the product runs on, a glossed top edge, a heat halo, and a slow
+   band of light that fires across it like a spark off a flame. The wordmark is
+   the name itself filled with that fire gradient, drifting slowly. Nothing
+   here is a different colour from the identity — it is the identity, lit.
+   -------------------------------------------------------------------------- */
+.brand-tile {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-image: linear-gradient(
+    148deg,
+    #ffb066 0%,
+    #ff7a1f 34%,
+    #ff4d12 62%,
+    #c9310f 100%
+  );
+  box-shadow:
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.72),
+    inset 0 -2px 5px -1px rgba(88, 20, 2, 0.5),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.2),
+    0 10px 24px -9px rgba(255, 87, 34, 0.9),
+    0 3px 9px -4px rgba(120, 30, 0, 0.55);
+}
+/* Glossed top edge — one soft highlight, not a wash over the mark. */
+.brand-tile::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    158deg,
+    rgba(255, 255, 255, 0.6),
+    rgba(255, 255, 255, 0.08) 40%,
+    transparent 58%
+  );
+}
+/* The spark: a narrow band of light sweeping the tile on a long loop. */
+.brand-tile::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: -60%;
+  width: 42%;
+  pointer-events: none;
+  transform: translateX(0) skewX(-18deg);
+  background: linear-gradient(
+    100deg,
+    transparent,
+    rgba(255, 255, 255, 0.92),
+    transparent
+  );
+  animation: fb-brand-spark 5.8s var(--ease-glide) infinite;
+}
+@keyframes fb-brand-spark {
+  0%,
+  56% {
+    transform: translateX(0) skewX(-18deg);
+  }
+  88%,
+  100% {
+    transform: translateX(390%) skewX(-18deg);
+  }
+}
+
+/* The wordmark, filled with the fire gradient. `background-clip: text` keeps
+   the type live, so the name is still a real, selectable string rather than a
+   picture of one. */
+.brand-word {
+  background-image: linear-gradient(
+    96deg,
+    #ff8a3d,
+    #ff3d0d 30%,
+    #e01b45 58%,
+    #ff5722 84%,
+    #ff8a3d
+  );
+  background-size: 230% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: fb-brand-drift 7.5s linear infinite;
+}
+@keyframes fb-brand-drift {
+  to {
+    background-position: -230% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-tile::after,
+  .brand-word {
+    animation: none;
+  }
+  .brand-tile::after {
+    opacity: 0;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Eyebrow brand line — liquid fire.
+   The "FIREBLAZE AI SCHOOL" half of the hero eyebrow is a molten gradient with
+   a gloss band drifting across it and a warm bloom, so the brand name carries
+   the same energy as the reel beside it instead of sitting as flat grey type.
+   -------------------------------------------------------------------------- */
+.brand-eyebrow {
+  display: inline-block;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  background-image: linear-gradient(
+    96deg,
+    #d81f10 0%,
+    #ff5722 18%,
+    #ff9a2e 34%,
+    #ffe0a3 46%,
+    #fff6e2 50%,
+    #ffc46b 56%,
+    #ff7a1f 72%,
+    #e02b12 88%,
+    #d81f10 100%
+  );
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: fb-brand-eyebrow 6.5s linear infinite;
+  filter:
+    drop-shadow(0 1px 0 rgba(120, 30, 4, 0.5))
+    drop-shadow(0 0 9px rgba(255, 122, 40, 0.5));
+}
+@keyframes fb-brand-eyebrow {
+  to {
+    background-position: -260% 0;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Eyebrow tagline reel — 3D chrome slot.
+   The hero eyebrow reads "FIREBLAZE AI SCHOOL | …" and the trailing tagline is
+   a reel: IGNITE, INSPIRE and INNOVATE roll up through a small dark slot
+   window, each word a shiny, bevelled metal rather than flat type. The stack
+   ends with a repeat of the first word, so the loop hands back over on the same
+   word and never visibly jumps.
+   -------------------------------------------------------------------------- */
+.brand-reel {
+  position: relative;
+  display: inline-flex;
+  height: 1.5em;
+  padding: 0 0.72em;
+  overflow: hidden;
+  border-radius: 6px;
+  vertical-align: middle;
+  /* Its own theme: a dark slot window with a warm rim, deliberately distinct
+     from the light glass pill the eyebrow sits inside. */
+  background:
+    radial-gradient(130% 150% at 50% -45%, rgba(255, 158, 66, 0.34), transparent 62%),
+    linear-gradient(180deg, #241005 0%, #120802 58%, #1d0d04 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 214, 156, 0.42),
+    inset 0 0 0 1px rgba(255, 138, 45, 0.34),
+    inset 0 -4px 8px rgba(0, 0, 0, 0.6),
+    0 5px 16px -7px rgba(40, 10, 0, 0.7);
+}
+/* Curved glass: a faint vignette top and bottom, so the drum reads round rather
+   than as a flat cut-out. */
+.brand-reel::before,
+.brand-reel::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 44%;
+  z-index: 2;
+  pointer-events: none;
+}
+.brand-reel::before {
+  top: 0;
+  background: linear-gradient(180deg, rgba(6, 2, 0, 0.82), transparent);
+}
+.brand-reel::after {
+  bottom: 0;
+  background: linear-gradient(0deg, rgba(6, 2, 0, 0.82), transparent);
+}
+.brand-reel-track {
+  display: flex;
+  flex-direction: column;
+  animation: fb-brand-reel 4.6s var(--ease-glide) infinite;
+}
+.brand-reel-word {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.5em;
+  line-height: 1;
+  white-space: nowrap;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  /* 3D chrome: a vertical bevel for the body plus a moving gloss band, both
+     clipped to the glyphs, so the word itself is the polished metal. */
+  background-image:
+    linear-gradient(102deg, transparent 36%, rgba(255, 255, 255, 0.96) 47%, rgba(255, 245, 224, 0.5) 53%, transparent 65%),
+    linear-gradient(180deg, #fff8e6 0%, #ffd27a 28%, #ff9a2e 52%, #ff5a12 78%, #a82c07 100%);
+  background-size: 230% 100%, 100% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: fb-brand-sheen 2.4s linear infinite;
+  /* The raised body: stacked hard drop-shadows of the rendered glyphs, so the
+     type reads as a solid extruded block, with a warm glow for the shine. */
+  filter:
+    drop-shadow(0 1px 0 rgba(122, 34, 5, 0.95))
+    drop-shadow(0 2px 0 rgba(96, 26, 4, 0.8))
+    drop-shadow(0 3px 1px rgba(48, 10, 0, 0.55))
+    drop-shadow(0 0 9px rgba(255, 152, 52, 0.7));
+}
+/* Four words stacked, so one step is exactly 25% of the track. */
+@keyframes fb-brand-reel {
+  0%,
+  26% {
+    transform: translateY(0);
+  }
+  34%,
+  59% {
+    transform: translateY(-25%);
+  }
+  67%,
+  92% {
+    transform: translateY(-50%);
+  }
+  100% {
+    transform: translateY(-75%);
+  }
+}
+/* The gloss band drifting across the chrome. The body layer stays pinned, so
+   only the highlight travels. */
+@keyframes fb-brand-sheen {
+  to {
+    background-position: -230% 0, 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-reel-track,
+  .brand-reel-word,
+  .brand-eyebrow {
+    animation: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
    Gallery — premium photo frame.
    The photograph is the subject, so the mount is deliberately restrained: one
    precision hairline, a warm orange light on the nearest bevel, a quiet
@@ -912,6 +1165,227 @@ html.lenis body {
     0 40px 90px -46px
       rgba(var(--env-shadow-rgb), calc(0.6 - var(--env-darkness) * 0.16)),
     0 2px 14px -8px rgba(var(--env-shadow-rgb), 0.3);
+}
+
+/* --------------------------------------------------------------------------
+   Deck motion layer — the auto-play choreography and its cinematic depth.
+
+   The slide transform itself lives in JS (the deck choreography is reversible
+   state), so these rules own only what surrounds it: the depth-of-field blur
+   on the receding cards, the cursor tilt on the foreground card, the stage
+   light behind the deck, the reflective floor beneath it, and the auto-play
+   rail. Every GPU-heavy piece is switched off on touch hardware.
+   -------------------------------------------------------------------------- */
+
+/* Slot wrapper. Depth blur is declared here — separately from the inline
+   transform — so it can be dropped on touch hardware without touching the
+   JS-driven transform. */
+.deck-slot {
+  transition:
+    transform 700ms var(--ease-cine),
+    opacity 700ms var(--ease-cine),
+    filter 700ms var(--ease-cine);
+}
+.deck-slot[data-depth="1"] {
+  filter: blur(1.7px) saturate(0.82);
+}
+.deck-slot[data-depth="2"] {
+  filter: blur(3.4px) saturate(0.7);
+}
+
+/* Scroll-linked layer. --deck-py is the whole stage's parallax drift and
+   --slot-y is each card's share of the staggered entrance; both are written by
+   the deck's scroll rAF, so they stay a direct readout of the scroll position.
+   They live on their own elements so neither is ever caught by the slot's
+   700ms transition — the parallax must track the page, not chase it. */
+.deck-stage {
+  transform: translate3d(0, var(--deck-py, 0px), 0);
+  will-change: transform;
+}
+.deck-par {
+  transform: translate3d(0, var(--slot-y, 0px), 0);
+  will-change: transform;
+}
+
+/* Cursor-responsive 3D tilt for the foreground card. --mxn / --myn are written
+   onto the .glass-deep surface by SolarTouch (desktop pointer only), so the
+   card leans toward the light like the rest of the site's glass. */
+.deck-tilt {
+  transform: perspective(1500px) rotateX(calc(var(--myn, 0) * -5deg))
+    rotateY(calc(var(--mxn, 0) * 6deg))
+    translate3d(calc(var(--mxn, 0) * 8px), calc(var(--myn, 0) * -6px), 0);
+  transform-style: preserve-3d;
+  transition: transform 560ms var(--ease-cine);
+}
+
+/* Stage light behind the deck — a defined warm pool that breathes with the
+   auto-play, rather than a diffuse cone (which would read as haze). */
+.deck-spotlight {
+  position: absolute;
+  left: 50%;
+  top: 7%;
+  z-index: 0;
+  width: min(88vw, 640px);
+  height: 76%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  background: radial-gradient(
+    50% 50% at 50% 50%,
+    color-mix(in oklab, var(--env-accent) 30%, transparent),
+    transparent 68%
+  );
+  filter: blur(30px);
+  mix-blend-mode: screen;
+  opacity: 0.68;
+  animation: fb-deck-breathe 6.5s var(--ease-glide, ease-in-out) infinite;
+}
+@keyframes fb-deck-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: translateX(-50%) scale(0.97);
+  }
+  50% {
+    opacity: 0.85;
+    transform: translateX(-50%) scale(1.04);
+  }
+}
+
+/* Energy filament — the thin line of brand light that streams beneath the
+   deck on auto-play. A moving gradient, not a blur, so it reads as energy. */
+.deck-filament {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  z-index: 0;
+  width: min(80vw, 720px);
+  height: 1.5px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, var(--env-accent) 70%, transparent) 24%,
+    color-mix(in oklab, var(--env-accent) 92%, white 14%) 50%,
+    color-mix(in oklab, var(--env-accent) 70%, transparent) 76%,
+    transparent
+  );
+  background-size: 220% 100%;
+  mix-blend-mode: screen;
+  opacity: 0.85;
+  animation: fb-deck-flow 5.5s linear infinite;
+}
+@keyframes fb-deck-flow {
+  to {
+    background-position: -220% 0;
+  }
+}
+
+/* Reflective floor — the deck floats above a glossy plane. A flipped glass
+   shell carries the card's reflection and a pooled glow lights the contact
+   line, so the deck reads as suspended rather than pasted onto the page. */
+.deck-floor {
+  position: absolute;
+  left: 50%;
+  top: calc(100% - 6px);
+  z-index: 0;
+  width: min(90vw, 432px);
+  height: 132px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000, transparent 84%);
+  mask-image: linear-gradient(to bottom, #000, transparent 84%);
+}
+.deck-floor-sheet {
+  position: absolute;
+  inset: 0;
+  transform: scaleY(-1);
+  border-radius: var(--radius-xl);
+  border: 1px solid
+    color-mix(in oklab, var(--env-line) 62%, var(--env-accent) 38%);
+  background: linear-gradient(
+    to top,
+    color-mix(in oklab, var(--env-veil) 36%, transparent),
+    transparent 78%
+  );
+  box-shadow: inset 0 1.5px 0 0 var(--env-glass-hi);
+  filter: blur(7px);
+  opacity: 0.5;
+}
+.deck-floor-glow {
+  position: absolute;
+  left: 50%;
+  top: -10px;
+  width: 72%;
+  height: 42px;
+  transform: translateX(-50%);
+  background: radial-gradient(
+    50% 100% at 50% 0%,
+    color-mix(in oklab, var(--env-accent) 44%, transparent),
+    transparent 74%
+  );
+  filter: blur(14px);
+  mix-blend-mode: screen;
+}
+
+/* Auto-play rail — how long until the next card. The fill is driven by the
+   same clock as the advance (see ProgramDeck), so the two never drift. */
+.deck-rail {
+  position: relative;
+  margin: 34px auto 0;
+  height: 2px;
+  width: min(100%, 560px);
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--env-line) 70%, transparent);
+}
+.deck-rail-fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--env-accent) 72%, white 28%),
+    var(--env-accent)
+  );
+  box-shadow: 0 0 12px 0 color-mix(in oklab, var(--env-accent) 55%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deck-tilt,
+  .deck-stage,
+  .deck-par {
+    transform: none;
+  }
+  .deck-spotlight,
+  .deck-filament {
+    animation: none;
+  }
+}
+
+/* Touch hardware: the depth blur, the breathing spotlight and the filament
+   animation are the only GPU-heavy pieces here, so each is dropped while the
+   deck and its reflection stay exactly as composed. */
+@media (pointer: coarse), (max-width: 860px) {
+  .deck-spotlight,
+  .deck-filament {
+    animation: none;
+  }
+  .deck-spotlight {
+    filter: blur(18px);
+    opacity: 0.5;
+  }
+  .deck-floor-sheet {
+    filter: blur(4px);
+  }
+  .deck-slot[data-depth="1"],
+  .deck-slot[data-depth="2"] {
+    filter: none;
+  }
 }
 
 /* Precision light sweep across a surface — warm, so the glint that crosses a

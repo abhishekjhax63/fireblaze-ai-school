@@ -389,13 +389,15 @@ export default function ConnectionNetwork({ quality }: { quality: Quality }) {
         uniforms: {
           uTime: { value: 0 },
           uOpacity: { value: 0 },
-          uWhite: { value: new THREE.Color("#FFF4DF") },
-          uOrange: { value: new THREE.Color("#FF8A3D") },
-          uGold: { value: new THREE.Color("#FFC46B") },
-          // The natural-blue-Earth reading of the same network: soft cyan-white
-          // routes that crossfade to the warm brand palette as the planet warms.
-          uCool: { value: new THREE.Color("#CFE4FF") },
-          uCoolPulse: { value: new THREE.Color("#EAF3FF") },
+          uWhite: { value: new THREE.Color("#FFE6C4") },
+          uOrange: { value: new THREE.Color("#FF7A1F") },
+          uGold: { value: new THREE.Color("#FFB25E") },
+          // The routes carry the brand's orange glow across the whole journey,
+          // so both palette slots are warm: the "cool" slot holds the deeper
+          // orange the network wears over the blue Earth, warming further as the
+          // surface transforms.
+          uCool: { value: new THREE.Color("#FF6B1A") },
+          uCoolPulse: { value: new THREE.Color("#FFB870") },
           uBrand: { value: 0 },
           uPointer: { value: new THREE.Vector2(0, 0) },
           uPointerActive: { value: 0 },

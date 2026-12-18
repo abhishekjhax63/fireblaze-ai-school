@@ -9,6 +9,35 @@ import { SectionShell } from "./SectionShell";
 
 const delay = (ms: number) => ({ "--enter-delay": `${ms}ms` }) as CSSProperties;
 
+/** The three tagline words the eyebrow reel cycles through. */
+const TAGLINE = ["IGNITE", "INSPIRE", "INNOVATE"];
+
+/**
+ * The eyebrow's trailing tagline, read as a slot reel.
+ *
+ * Instead of a static "IGNITE · INSPIRE · INNOVATE", the words roll up into
+ * place one after another and loop without ever stopping — a lottery read
+ * rather than a caption. The first word is repeated at the end of the stack so
+ * the loop hands over on the same word and never shows a jump; the whole reel
+ * is hidden from assistive tech, which gets the plain tagline instead.
+ */
+function TaglineReel() {
+  return (
+    <>
+      <span className="sr-only">Ignite, Inspire, Innovate</span>
+      <span className="brand-reel" aria-hidden>
+        <span className="brand-reel-track">
+          {[...TAGLINE, TAGLINE[0]].map((word, i) => (
+            <span key={`${word}-${i}`} className="brand-reel-word">
+              {word}
+            </span>
+          ))}
+        </span>
+      </span>
+    </>
+  );
+}
+
 /**
  * 01 — Hero.
  *
@@ -34,8 +63,8 @@ export function Hero() {
       <div className="grid w-full gap-12 lg:grid-cols-12">
         <div className="lg:col-span-7 xl:col-span-6">
           <div data-enter style={delay(0)}>
-            <SectionLabel trail="IGNITE · INSPIRE · INNOVATE">
-              FIREBLAZE AI SCHOOL
+            <SectionLabel trail={<TaglineReel />}>
+              <span className="brand-eyebrow">FIREBLAZE AI SCHOOL</span>
             </SectionLabel>
           </div>
 
@@ -77,11 +106,12 @@ export function Hero() {
 
             <MagneticButton
               href="/fireblaze-learn"
-              variant="editorial"
-              className="uppercase tracking-[0.16em]"
+              variant="fire"
+              size="lg"
+              className="!rounded-[10px] px-7"
             >
-              Discover Fireblaze Learn
-              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.9} />
+              DISCOVER FIREBLAZE LEARN
+              <ArrowRight className="h-4 w-4" strokeWidth={1.9} />
             </MagneticButton>
           </div>
         </div>
